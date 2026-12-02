@@ -57,4 +57,6 @@ dependencies {
     implementation("androidx.activity:activity:1.10.1")
     implementation("androidx.core:core:1.16.0")
     implementation("com.google.android.play:app-update:2.1.0")
+    // app-update pulls in an old Fragment library; the Activity Result API needs 1.3.0 or newer
+    implementation("androidx.fragment:fragment:1.8.6")
 }
