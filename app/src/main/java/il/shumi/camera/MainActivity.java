@@ -235,7 +235,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     /** Hide or show the status and navigation bars */
-    private void setImmersive(boolean on) {
+    private void setBarsHidden(boolean on) {
         immersive = on;
         if (on) barsController.hide(WindowInsetsCompat.Type.systemBars());
         else barsController.show(WindowInsetsCompat.Type.systemBars());
@@ -268,14 +268,14 @@ public class MainActivity extends ComponentActivity {
                 lp.screenBrightness = dim ? 0.01f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                 getWindow().setAttributes(lp);
                 // Hide status and navigation bars so the whole screen is black
-                setImmersive(dim);
+                setBarsHidden(dim);
             });
         }
 
         // Hide or show the status and navigation bars for full-screen viewing
         @JavascriptInterface
         public void setFullscreen(final boolean on) {
-            runOnUiThread(() -> setImmersive(on));
+            runOnUiThread(() -> setBarsHidden(on));
         }
 
         // Open the Android share sheet (WhatsApp etc.)
