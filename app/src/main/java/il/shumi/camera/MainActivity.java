@@ -65,6 +65,9 @@ public class MainActivity extends ComponentActivity {
 
     /** Current page mode reported by the page: "home", "camera", "viewer", "viewer-fs" */
     private String mode = "home";
+    /** Texts shown by the Android side, replaced by the page in the chosen language */
+    private volatile String backToastText = "לסגירת המצלמה יש ללחוץ שוב על חזור";
+    private volatile String shareTitleText = "שליחת הקוד";
     /** True while the status and navigation bars are hidden (dimmed camera or full-screen viewing) */
     private boolean immersive = false;
 
@@ -138,7 +141,7 @@ public class MainActivity extends ComponentActivity {
                 } else if ("camera".equals(mode)) {
                     // In camera mode, require a second press so the camera is not stopped by accident.
                     // Disable the callback briefly: a second Back in this window goes to the system.
-                    Toast.makeText(MainActivity.this, "לסגירת המצלמה יש ללחוץ שוב על חזור",
+                    Toast.makeText(MainActivity.this, backToastText,
                             Toast.LENGTH_SHORT).show();
                     setEnabled(false);
                     ui.removeCallbacks(rearmBack);
@@ -280,6 +283,10 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public boolean isAutoUpdateCheck() { return updates.isAutoCheck(); }
 
+        // Language chosen on the page (he/en/ru/de/fr) for the update messages
+        @JavascriptInterface
+        public void setLanguage(String lang) { updates.setLanguage(lang); }
+
         @JavascriptInterface
         public void setAutoUpdateCheck(final boolean on) { updates.setAutoCheck(on); }
 
@@ -309,6 +316,13 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> setBarsHidden(on));
         }
 
+        // The page passes the Back toast and share sheet title in the chosen language
+        @JavascriptInterface
+        public void setUiStrings(String backToast, String shareTitle) {
+            if (backToast != null && !backToast.isEmpty()) backToastText = backToast;
+            if (shareTitle != null && !shareTitle.isEmpty()) shareTitleText = shareTitle;
+        }
+
         // Open the Android share sheet (WhatsApp etc.)
         @JavascriptInterface
         public void share(final String text) {
@@ -316,7 +330,7 @@ public class MainActivity extends ComponentActivity {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(i, "שליחת קוד הצפייה"));
+                startActivity(Intent.createChooser(i, shareTitleText));
             });
         }
     }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>המצלמה של שומי</title>
+<title>Shumi Camera</title>
 <style>
   :root { --bg:#111; --fg:#fff; --muted:#aaa; --ok:#1e9e4a; --warn:#d08a00; --bad:#c0392b; --btn:#2b6cb0; }
   * { box-sizing:border-box; }
@@ -40,63 +40,114 @@
   .updrow { display:flex; align-items:center; gap:10px; font-size:18px; color:var(--muted); }
   .updrow input { width:26px; height:26px; padding:0; letter-spacing:0; }
   .updver { text-align:center; font-size:15px; color:var(--muted); }
+  /* Language picker on the home screen */
+  .langbar { display:flex; align-items:center; justify-content:center; gap:10px; font-size:22px; }
+  .langbar select { font-size:20px; padding:10px 14px; border-radius:12px; border:2px solid #555; background:#222; color:#fff; }
+  /* Small "camera is on" marker that stays visible on the dimmed screen */
+  #liveMark { position:fixed; top:14px; left:14px; display:flex; align-items:center; gap:8px; font-size:16px; color:#ff6b6b; opacity:.55; z-index:11; }
+  #liveMark i { width:12px; height:12px; border-radius:50%; background:#e53935; display:inline-block; animation:blink 2s infinite; }
+  @keyframes blink { 50% { opacity:.35; } }
+  #dimText { white-space:pre-line; }
+  .card { background:#1d1d1d; border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .card h2 { font-size:20px; margin:0; }
+  .item { display:flex; align-items:center; gap:10px; font-size:17px; }
+  .item span { flex:1; }
+  .item button { width:auto; font-size:15px; padding:8px 12px; background:#5a2a2a; }
+  .muted { color:var(--muted); font-size:16px; }
+  #alertBox { display:none; font-size:18px; font-weight:700; padding:12px; border-radius:12px; background:var(--bad); }
+  #viewNotice { display:none; font-size:18px; padding:12px; border-radius:12px; background:var(--warn); }
+  #log { font-size:14px; color:var(--muted); max-height:160px; overflow:auto; }
+  #legal p { background:#1d1d1d; border-radius:12px; padding:12px 14px; }
 </style>
 </head>
 <body>
 
-<!-- Home: choose role -->
+<!-- Home: choose language and role -->
 <section id="home" class="screen">
-  <h1>המצלמה של שומי</h1>
-  <button id="goCamera">📷 הטלפון הזה הוא המצלמה</button>
-  <button id="goViewer" style="background:#2f855a">👀 אני רוצה לצפות במצלמה</button>
+  <div class="langbar">🌐 <select id="langSel" aria-label="Language"></select></div>
+  <h1 data-i18n="appName"></h1>
+  <button id="goCamera" data-i18n="goCamera"></button>
+  <button id="goViewer" style="background:#2f855a" data-i18n="goViewer"></button>
   <!-- App updates (shown only inside the Android app) -->
   <div id="updBox" class="updbox" style="display:none">
-    <label class="updrow"><input type="checkbox" id="updAuto"> בדיקה אוטומטית לעדכונים בכל פתיחה</label>
-    <button id="updCheck" class="secondary">בדיקת עדכונים עכשיו</button>
-    <button id="updStore" class="secondary">הגדרת עדכון אוטומטי ב-Google Play</button>
+    <label class="updrow"><input type="checkbox" id="updAuto"> <span data-i18n="updAuto"></span></label>
+    <button id="updCheck" class="secondary" data-i18n="updCheck"></button>
+    <button id="updStore" class="secondary" data-i18n="updStore"></button>
     <div id="updVer" class="updver"></div>
   </div>
 </section>
 
-<!-- Viewer code entry -->
+<!-- Legal notice, shown once per phone before the first streaming or viewing -->
+<section id="legal" class="screen">
+  <h1 data-i18n="legalTitle"></h1>
+  <p data-i18n="legal1"></p>
+  <p data-i18n="legal2"></p>
+  <p data-i18n="legal3"></p>
+  <button id="legalOk" style="background:#2f855a" data-i18n="legalAccept"></button>
+  <button id="legalBack" class="secondary" data-i18n="back"></button>
+</section>
+
+<!-- Viewer pairing: enter the one-time code -->
 <section id="enter" class="screen">
-  <h1>צפייה במצלמה</h1>
-  <p>הקלד את קוד הצפייה שמופיע בטלפון המצלמה:</p>
+  <h1 data-i18n="enterTitle"></h1>
+  <p data-i18n="enterHelp"></p>
   <input id="codeInput" inputmode="numeric" maxlength="14" placeholder="0000 0000 00">
-  <div id="codeErr" class="status bad" style="display:none">הקוד צריך להיות 10 ספרות</div>
-  <button id="codeGo" style="background:#2f855a">התחל צפייה</button>
-  <button id="codeBack" class="secondary">חזרה</button>
+  <div id="codeErr" class="status bad" style="display:none"></div>
+  <button id="codeGo" style="background:#2f855a" data-i18n="connect"></button>
+  <button id="codeBack" class="secondary" data-i18n="back"></button>
 </section>
 
 <!-- Camera mode -->
 <section id="camera" class="screen">
-  <div id="camStatus" class="status">מפעיל מצלמה…</div>
+  <div id="camStatus" class="status" data-i18n="camStarting"></div>
+  <div id="alertBox"></div>
   <video id="camVideo" autoplay playsinline muted></video>
-  <p>קוד הצפייה (מקלידים אותו פעם אחת בטלפון הצופה):</p>
-  <div id="viewerLink" class="code"></div>
-  <button id="shareLink" style="background:#25a244">שליחת הקוד בוואטסאפ</button>
   <div class="row">
-    <button id="flipCam" class="secondary">החלפת מצלמה</button>
-    <button id="dimBtn" class="secondary">החשכת מסך</button>
+    <button id="flipCam" class="secondary" data-i18n="flipCam"></button>
+    <button id="dimBtn" class="secondary" data-i18n="dimBtn"></button>
   </div>
-  <p style="font-size:16px;color:var(--muted)">יש להשאיר את האפליקציה פתוחה ואת הטלפון מחובר למטען.</p>
-  <button id="stopCam" style="background:var(--bad)">⏹ עצירת שידור וחזרה לתפריט</button>
+
+  <div class="card">
+    <h2 data-i18n="viewersTitle"></h2>
+    <div id="viewerList"></div>
+    <div id="pairBox" style="display:none">
+      <p data-i18n="pairHelp"></p>
+      <div id="pairCode" class="code"></div>
+      <p id="pairTimer" class="muted"></p>
+      <button id="sharePair" style="background:#25a244" data-i18n="sharePair"></button>
+      <button id="cancelPair" class="secondary" data-i18n="cancelPair"></button>
+    </div>
+    <button id="addViewer" style="background:#2f855a" data-i18n="addViewer"></button>
+    <button id="revokeAll" class="secondary" data-i18n="revokeAll"></button>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="logTitle"></h2>
+    <div id="log"></div>
+  </div>
+
+  <p style="font-size:16px;color:var(--muted)" data-i18n="keepOpen"></p>
+  <button id="stopCam" style="background:var(--bad)" data-i18n="stopCam"></button>
 </section>
 
 <!-- Viewer mode -->
 <section id="viewer" class="screen">
-  <div id="viewStatus" class="status">מתחבר למצלמה…</div>
+  <div id="viewStatus" class="status" data-i18n="connecting"></div>
+  <div id="viewNotice"></div>
   <div id="stage">
     <video id="viewVideo" autoplay playsinline muted></video>
-    <div id="zoomHint">להגדלה: הרחקת שתי אצבעות · הקשה כפולה לחזרה</div>
-    <button id="exitFs">✕ יציאה ממסך מלא</button>
+    <div id="zoomHint" data-i18n="zoomHint"></div>
+    <button id="exitFs" data-i18n="exitFs"></button>
   </div>
-  <button id="soundBtn">🔊 הפעלת קול</button>
-  <button id="fullBtn" class="secondary">מסך מלא</button>
-  <button id="changeCode" class="secondary">חזרה לתפריט / החלפת קוד</button>
+  <button id="soundBtn" data-i18n="soundOn"></button>
+  <button id="fullBtn" class="secondary" data-i18n="fullBtn"></button>
+  <button id="changeCode" class="secondary" data-i18n="leave"></button>
 </section>
 
-<div id="dim"><span id="dimText">המסך כבוי והמצלמה ממשיכה לשדר.<br>נגיעה במסך תדליק אותו.</span></div>
+<div id="dim">
+  <div id="liveMark"><i></i><span data-i18n="liveMark"></span></div>
+  <span id="dimText" data-i18n="dimText"></span>
+</div>
 
 <script src="peerjs.min.js"></script>
 <script>
@@ -120,11 +171,6 @@ function setStatus(el, text, cls) { el.textContent = text; el.className = 'statu
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-// Random secret code that pairs the camera with its viewers
-function newCode() {
-  const a = new Uint32Array(10); crypto.getRandomValues(a);
-  return Array.from(a, n => String(n % 10)).join('');
-}
 function pretty(c) { return c.slice(0,4) + ' ' + c.slice(4,8) + ' ' + c.slice(8); }
 // Bridge to the Android app (absent when opened in a normal browser)
 const A = window.Android || { setMode(){}, setDim(){}, setFullscreen(){}, share(t){ location.href = 'https://wa.me/?text=' + encodeURIComponent(t); } };
@@ -167,10 +213,581 @@ function boostQuality(call) {
   }, 1000);
 }
 
-/* ---------- Camera mode ---------- */
-let camStream = null, camPeer = null, facing = load('facing') || 'environment';
-const activeCalls = new Set();
+/* ---------- Languages ---------- */
+const LANGS = { he: 'עברית', en: 'English', ru: 'Русский', de: 'Deutsch', fr: 'Français' };
+const I18N = {
+  he: {
+    appName: 'המצלמה של שומי',
+    goCamera: '📷 הטלפון הזה הוא המצלמה',
+    goViewer: '👀 אני רוצה לצפות במצלמה',
+    legalTitle: 'לפני שמתחילים',
+    legal1: 'יש לשמור על הפרטיות של האנשים שמצולמים. השתמש באפליקציה רק במקום שלך, ויידע את מי שנמצא בו שיש מצלמה פעילה.',
+    legal2: 'במדינות מסוימות אסור על פי חוק לצלם או להקליט אדם ללא ידיעתו או הסכמתו.',
+    legal3: 'האחריות המלאה לשימוש באפליקציה, כולל שידור וצפייה, ולעמידה בחוק במדינה שבה אתה נמצא, חלה עליך בלבד.',
+    legalAccept: 'קראתי ואני מאשר',
+    back: 'חזרה',
+    enterTitle: 'חיבור טלפון צופה',
+    enterHelp: 'בטלפון המצלמה לוחצים "הוספת טלפון צופה" ומקלידים כאן את הקוד שמופיע שם. הקוד חד-פעמי ותקף ל-10 דקות.',
+    connect: 'חיבור',
+    codeLen: 'הקוד צריך להיות 10 ספרות',
+    camStarting: 'מפעיל מצלמה…',
+    flipCam: 'החלפת מצלמה',
+    dimBtn: 'החשכת מסך',
+    viewersTitle: 'טלפונים מורשים לצפייה (עד 2)',
+    pairHelp: 'קוד חד-פעמי לטלפון הצופה החדש:',
+    sharePair: 'שליחת הקוד',
+    cancelPair: 'ביטול הקוד',
+    addViewer: '➕ הוספת טלפון צופה',
+    revokeAll: '🔒 ניתוק כל הצופים והחלפת קוד',
+    logTitle: 'יומן אבטחה',
+    keepOpen: 'יש להשאיר את האפליקציה פתוחה ואת הטלפון מחובר למטען.',
+    stopCam: '⏹ עצירת שידור וחזרה לתפריט',
+    tapAgainStop: 'ללחוץ שוב לאישור העצירה',
+    connecting: 'מתחבר למצלמה…',
+    zoomHint: 'להגדלה: הרחקת שתי אצבעות · הקשה כפולה לחזרה',
+    exitFs: '✕ יציאה ממסך מלא',
+    soundOn: '🔊 הפעלת קול',
+    soundOff: '🔇 השתקה',
+    fullBtn: 'מסך מלא',
+    leave: 'ניתוק מהמצלמה וחזרה לתפריט',
+    leaveConfirm: 'ללחוץ שוב לאישור (יידרש קוד חדש)',
+    liveMark: '📷 משדר',
+    dimText: 'המסך כבוי והמצלמה ממשיכה לשדר.\nנגיעה במסך תדליק אותו.',
+    updAuto: 'בדיקה אוטומטית לעדכונים בכל פתיחה',
+    updCheck: 'בדיקת עדכונים עכשיו',
+    updStore: 'הגדרת עדכון אוטומטי ב-Google Play',
+    version: 'גרסה {v}',
+    phone: 'טלפון',
+    noEvents: 'אין אירועים',
+    noViewers: 'אין עדיין טלפונים מורשים',
+    added: 'נוסף {t}',
+    lastSeen: 'נראה לאחרונה {t}',
+    remove: 'הסרה',
+    tapAgain: 'לאישור יש ללחוץ שוב',
+    camOffline: 'מתחבר לאינטרנט…',
+    camWaiting: '✅ המצלמה פועלת וממתינה לצופים',
+    camLive: '✅ המצלמה פועלת · צופים עכשיו: {n}',
+    reconnecting: 'מתחבר מחדש…',
+    noCamAccess: 'אין גישה למצלמה. יש לאשר גישה למצלמה ולפתוח את האפליקציה מחדש.',
+    pairTimer: 'הקוד תקף לעוד {m} דקות ולטלפון אחד בלבד',
+    shareText: 'קוד חד-פעמי לחיבור למצלמה של שומי (תקף ל-10 דקות): {code}',
+    shareTitle: 'שליחת הקוד',
+    backToast: 'לסגירת המצלמה יש ללחוץ שוב על חזור',
+    full: 'כבר יש 2 טלפונים מורשים. יש להסיר אחד קודם.',
+    noAnswer: 'אין תשובה מהמצלמה. יש לבדוק שהקוד נכון ושהמצלמה פועלת.',
+    badCode: 'הקוד שגוי, כבר נוצל או שפג תוקפו. יש ליצור קוד חדש בטלפון המצלמה.',
+    netErr: 'בעיית חיבור. יש לנסות שוב.',
+    live: '🔴 שידור חי',
+    camOff: 'המצלמה כבויה כרגע. מנסה שוב…',
+    netRetry: 'בעיית חיבור. מנסה שוב…',
+    pressLeave: 'לחיצה על "ניתוק" תחזיר לתפריט.',
+    dFull: 'כבר יש 2 טלפונים מורשים למצלמה הזו.',
+    dRemoved: 'ההרשאה של הטלפון הזה בוטלה במצלמה.',
+    dNotAllowed: 'הטלפון הזה אינו מורשה לצפות במצלמה.',
+    dRevoked: 'כל ההרשאות למצלמה בוטלו. צריך להתחבר מחדש עם קוד חדש.',
+    nNewViewer: 'נוסף למצלמה טלפון צופה חדש: {name}. אם זה לא אתה, יש להסיר אותו בטלפון המצלמה.',
+    nAlarm: '⚠️ התראת אבטחה במצלמה. מומלץ לבדוק את יומן האבטחה בטלפון המצלמה.',
+    lAdded: 'נוסף טלפון צופה: {name}',
+    lRemoved: 'הוסרה הרשאה: {name}',
+    lExpired: 'קוד הוספת צופה פג תוקף בלי שימוש',
+    lCancelled: 'קוד הוספת צופה בוטל',
+    lRevoked: 'כל הצופים נותקו והקוד הוחלף',
+    lUnknown: 'חיבור לא מזוהה נדחה (לא הוכיח הרשאה)',
+    lBadAuth: 'ניסיון צפייה עם הרשאה שגויה נדחה',
+    lMany: '{n} ניסיונות חיבור נדחו ב-10 דקות. ייתכן שמישהו מנסה להתחבר. מומלץ ללחוץ "ניתוק כל הצופים והחלפת קוד".',
+    lSwap: 'החיבור של {name} מתחלף שוב ושוב. ייתכן שההרשאה שלו בשימוש בשני טלפונים, או שהקליטה שלו חלשה. אם זה חשוד, יש להסיר אותו.'
+  },
+  en: {
+    appName: 'Shumi Camera',
+    goCamera: '📷 This phone is the camera',
+    goViewer: '👀 I want to watch the camera',
+    legalTitle: 'Before you start',
+    legal1: 'Respect the privacy of the people being filmed. Use the app only in your own space, and let the people there know that a camera is active.',
+    legal2: 'In some countries it is against the law to film or record a person without their knowledge or consent.',
+    legal3: 'You alone are fully responsible for how you use the app, including streaming and viewing, and for obeying the law of the country you are in.',
+    legalAccept: 'I have read and I agree',
+    back: 'Back',
+    enterTitle: 'Connect a viewing phone',
+    enterHelp: 'On the camera phone tap "Add a viewing phone" and type the code shown there. The code works once and is valid for 10 minutes.',
+    connect: 'Connect',
+    codeLen: 'The code must be 10 digits',
+    camStarting: 'Starting camera…',
+    flipCam: 'Switch camera',
+    dimBtn: 'Dim screen',
+    viewersTitle: 'Phones allowed to watch (up to 2)',
+    pairHelp: 'One-time code for the new viewing phone:',
+    sharePair: 'Send the code',
+    cancelPair: 'Cancel the code',
+    addViewer: '➕ Add a viewing phone',
+    revokeAll: '🔒 Disconnect all viewers and reset the code',
+    logTitle: 'Security log',
+    keepOpen: 'Keep the app open and the phone plugged in to a charger.',
+    stopCam: '⏹ Stop streaming and return to the menu',
+    tapAgainStop: 'Tap again to confirm stopping',
+    connecting: 'Connecting to the camera…',
+    zoomHint: 'Pinch to zoom · double tap to reset',
+    exitFs: '✕ Exit full screen',
+    soundOn: '🔊 Turn sound on',
+    soundOff: '🔇 Mute',
+    fullBtn: 'Full screen',
+    leave: 'Disconnect from the camera and return to the menu',
+    leaveConfirm: 'Tap again to confirm (a new code will be needed)',
+    liveMark: '📷 Streaming',
+    dimText: 'The screen is off and the camera keeps streaming.\nTouch the screen to turn it on.',
+    updAuto: 'Check for updates automatically on every launch',
+    updCheck: 'Check for updates now',
+    updStore: 'Set up auto-update in Google Play',
+    version: 'Version {v}',
+    phone: 'Phone',
+    noEvents: 'No events',
+    noViewers: 'No phones are allowed yet',
+    added: 'Added {t}',
+    lastSeen: 'last seen {t}',
+    remove: 'Remove',
+    tapAgain: 'Tap again to confirm',
+    camOffline: 'Connecting to the internet…',
+    camWaiting: '✅ Camera is on and waiting for viewers',
+    camLive: '✅ Camera is on · watching now: {n}',
+    reconnecting: 'Reconnecting…',
+    noCamAccess: 'No access to the camera. Allow camera access and reopen the app.',
+    pairTimer: 'The code is valid for {m} more minutes and for one phone only',
+    shareText: 'One-time code to connect to Shumi Camera (valid for 10 minutes): {code}',
+    shareTitle: 'Send the code',
+    backToast: 'Press Back again to close the camera',
+    full: 'Two phones are already allowed. Remove one first.',
+    noAnswer: 'No answer from the camera. Check that the code is right and the camera is on.',
+    badCode: 'The code is wrong, already used or expired. Create a new code on the camera phone.',
+    netErr: 'Connection problem. Please try again.',
+    live: '🔴 Live',
+    camOff: 'The camera is off right now. Trying again…',
+    netRetry: 'Connection problem. Trying again…',
+    pressLeave: 'Tap "Disconnect" to return to the menu.',
+    dFull: 'Two phones are already allowed for this camera.',
+    dRemoved: 'This phone\'s permission was removed on the camera.',
+    dNotAllowed: 'This phone is not allowed to watch the camera.',
+    dRevoked: 'All permissions for the camera were cancelled. Connect again with a new code.',
+    nNewViewer: 'A new viewing phone was added to the camera: {name}. If this was not you, remove it on the camera phone.',
+    nAlarm: '⚠️ Security alert on the camera. Check the security log on the camera phone.',
+    lAdded: 'Viewing phone added: {name}',
+    lRemoved: 'Permission removed: {name}',
+    lExpired: 'A pairing code expired unused',
+    lCancelled: 'A pairing code was cancelled',
+    lRevoked: 'All viewers were disconnected and the code was reset',
+    lUnknown: 'An unidentified connection was rejected (no proof of permission)',
+    lBadAuth: 'A viewing attempt with a wrong permission was rejected',
+    lMany: '{n} connection attempts were rejected in 10 minutes. Someone may be trying to connect. Consider tapping "Disconnect all viewers and reset the code".',
+    lSwap: 'The connection of {name} keeps being replaced. Its permission may be in use on two phones, or its reception is weak. If this looks suspicious, remove it.'
+  },
+  ru: {
+    appName: 'Камера Шуми',
+    goCamera: '📷 Этот телефон будет камерой',
+    goViewer: '👀 Я хочу смотреть камеру',
+    legalTitle: 'Прежде чем начать',
+    legal1: 'Уважайте частную жизнь людей, попадающих в кадр. Используйте приложение только в своём помещении и сообщите находящимся там людям, что камера включена.',
+    legal2: 'В некоторых странах закон запрещает снимать или записывать человека без его ведома или согласия.',
+    legal3: 'Вся ответственность за использование приложения, включая трансляцию и просмотр, и за соблюдение законов страны, в которой вы находитесь, лежит только на вас.',
+    legalAccept: 'Я прочитал и согласен',
+    back: 'Назад',
+    enterTitle: 'Подключение телефона для просмотра',
+    enterHelp: 'На телефоне-камере нажмите «Добавить телефон для просмотра» и введите здесь показанный там код. Код одноразовый и действует 10 минут.',
+    connect: 'Подключить',
+    codeLen: 'Код должен состоять из 10 цифр',
+    camStarting: 'Запуск камеры…',
+    flipCam: 'Сменить камеру',
+    dimBtn: 'Затемнить экран',
+    viewersTitle: 'Телефоны с доступом к просмотру (до 2)',
+    pairHelp: 'Одноразовый код для нового телефона:',
+    sharePair: 'Отправить код',
+    cancelPair: 'Отменить код',
+    addViewer: '➕ Добавить телефон для просмотра',
+    revokeAll: '🔒 Отключить всех зрителей и сменить код',
+    logTitle: 'Журнал безопасности',
+    keepOpen: 'Не закрывайте приложение и держите телефон на зарядке.',
+    stopCam: '⏹ Остановить трансляцию и вернуться в меню',
+    tapAgainStop: 'Нажмите ещё раз, чтобы остановить',
+    connecting: 'Подключение к камере…',
+    zoomHint: 'Увеличение: разведите два пальца · двойное касание для сброса',
+    exitFs: '✕ Выйти из полноэкранного режима',
+    soundOn: '🔊 Включить звук',
+    soundOff: '🔇 Выключить звук',
+    fullBtn: 'Во весь экран',
+    leave: 'Отключиться от камеры и вернуться в меню',
+    leaveConfirm: 'Нажмите ещё раз для подтверждения (понадобится новый код)',
+    liveMark: '📷 Идёт трансляция',
+    dimText: 'Экран выключен, камера продолжает трансляцию.\nКоснитесь экрана, чтобы включить его.',
+    updAuto: 'Автоматически проверять обновления при каждом запуске',
+    updCheck: 'Проверить обновления сейчас',
+    updStore: 'Настроить автообновление в Google Play',
+    version: 'Версия {v}',
+    phone: 'Телефон',
+    noEvents: 'Событий нет',
+    noViewers: 'Пока нет телефонов с доступом',
+    added: 'Добавлен {t}',
+    lastSeen: 'последний раз {t}',
+    remove: 'Удалить',
+    tapAgain: 'Нажмите ещё раз для подтверждения',
+    camOffline: 'Подключение к интернету…',
+    camWaiting: '✅ Камера работает и ждёт зрителей',
+    camLive: '✅ Камера работает · сейчас смотрят: {n}',
+    reconnecting: 'Повторное подключение…',
+    noCamAccess: 'Нет доступа к камере. Разрешите доступ к камере и откройте приложение заново.',
+    pairTimer: 'Код действует ещё {m} мин. и только для одного телефона',
+    shareText: 'Одноразовый код для подключения к Камере Шуми (действует 10 минут): {code}',
+    shareTitle: 'Отправить код',
+    backToast: 'Нажмите «Назад» ещё раз, чтобы закрыть камеру',
+    full: 'Доступ уже есть у 2 телефонов. Сначала удалите один из них.',
+    noAnswer: 'Камера не отвечает. Проверьте, что код верный и камера включена.',
+    badCode: 'Код неверный, уже использован или истёк. Создайте новый код на телефоне-камере.',
+    netErr: 'Проблема с соединением. Попробуйте ещё раз.',
+    live: '🔴 Прямой эфир',
+    camOff: 'Камера сейчас выключена. Пробуем снова…',
+    netRetry: 'Проблема с соединением. Пробуем снова…',
+    pressLeave: 'Нажмите «Отключиться», чтобы вернуться в меню.',
+    dFull: 'У этой камеры уже есть 2 телефона с доступом.',
+    dRemoved: 'Доступ этого телефона был отменён на камере.',
+    dNotAllowed: 'У этого телефона нет доступа к просмотру камеры.',
+    dRevoked: 'Все доступы к камере отменены. Подключитесь заново с новым кодом.',
+    nNewViewer: 'К камере добавлен новый телефон для просмотра: {name}. Если это не вы, удалите его на телефоне-камере.',
+    nAlarm: '⚠️ Предупреждение безопасности на камере. Проверьте журнал безопасности на телефоне-камере.',
+    lAdded: 'Добавлен телефон для просмотра: {name}',
+    lRemoved: 'Доступ удалён: {name}',
+    lExpired: 'Код подключения истёк неиспользованным',
+    lCancelled: 'Код подключения отменён',
+    lRevoked: 'Все зрители отключены, код сменён',
+    lUnknown: 'Неопознанное подключение отклонено (доступ не подтверждён)',
+    lBadAuth: 'Попытка просмотра с неверным доступом отклонена',
+    lMany: 'За 10 минут отклонено попыток подключения: {n}. Возможно, кто-то пытается подключиться. Рекомендуем нажать «Отключить всех зрителей и сменить код».',
+    lSwap: 'Соединение телефона {name} постоянно сменяется. Возможно, его доступ используется на двух телефонах или у него слабая связь. Если это подозрительно, удалите его.'
+  },
+  de: {
+    appName: 'Shumi Kamera',
+    goCamera: '📷 Dieses Handy ist die Kamera',
+    goViewer: '👀 Ich möchte die Kamera ansehen',
+    legalTitle: 'Bevor es losgeht',
+    legal1: 'Achte die Privatsphäre der gefilmten Personen. Nutze die App nur in deinen eigenen Räumen und informiere die Anwesenden, dass eine Kamera aktiv ist.',
+    legal2: 'In manchen Ländern ist es gesetzlich verboten, eine Person ohne ihr Wissen oder ihre Einwilligung zu filmen oder aufzunehmen.',
+    legal3: 'Die volle Verantwortung für die Nutzung der App, einschließlich Übertragung und Ansehen, und für die Einhaltung der Gesetze des Landes, in dem du dich befindest, liegt allein bei dir.',
+    legalAccept: 'Gelesen und einverstanden',
+    back: 'Zurück',
+    enterTitle: 'Zuschauer-Handy verbinden',
+    enterHelp: 'Tippe auf dem Kamera-Handy auf „Zuschauer-Handy hinzufügen“ und gib hier den dort angezeigten Code ein. Der Code gilt einmalig und 10 Minuten lang.',
+    connect: 'Verbinden',
+    codeLen: 'Der Code muss 10 Ziffern haben',
+    camStarting: 'Kamera wird gestartet…',
+    flipCam: 'Kamera wechseln',
+    dimBtn: 'Bildschirm abdunkeln',
+    viewersTitle: 'Zum Ansehen berechtigte Handys (bis zu 2)',
+    pairHelp: 'Einmalcode für das neue Zuschauer-Handy:',
+    sharePair: 'Code senden',
+    cancelPair: 'Code verwerfen',
+    addViewer: '➕ Zuschauer-Handy hinzufügen',
+    revokeAll: '🔒 Alle Zuschauer trennen und Code erneuern',
+    logTitle: 'Sicherheitsprotokoll',
+    keepOpen: 'Lass die App geöffnet und das Handy am Ladegerät.',
+    stopCam: '⏹ Übertragung beenden und zurück zum Menü',
+    tapAgainStop: 'Zum Beenden erneut tippen',
+    connecting: 'Verbindung zur Kamera…',
+    zoomHint: 'Zoomen: zwei Finger spreizen · Doppeltipp setzt zurück',
+    exitFs: '✕ Vollbild beenden',
+    soundOn: '🔊 Ton einschalten',
+    soundOff: '🔇 Stumm schalten',
+    fullBtn: 'Vollbild',
+    leave: 'Von der Kamera trennen und zurück zum Menü',
+    leaveConfirm: 'Zum Bestätigen erneut tippen (ein neuer Code wird nötig)',
+    liveMark: '📷 Überträgt',
+    dimText: 'Der Bildschirm ist aus, die Kamera überträgt weiter.\nBerühre den Bildschirm, um ihn einzuschalten.',
+    updAuto: 'Bei jedem Start automatisch nach Updates suchen',
+    updCheck: 'Jetzt nach Updates suchen',
+    updStore: 'Automatische Updates in Google Play einrichten',
+    version: 'Version {v}',
+    phone: 'Handy',
+    noEvents: 'Keine Ereignisse',
+    noViewers: 'Noch keine berechtigten Handys',
+    added: 'Hinzugefügt {t}',
+    lastSeen: 'zuletzt gesehen {t}',
+    remove: 'Entfernen',
+    tapAgain: 'Zum Bestätigen erneut tippen',
+    camOffline: 'Verbindung zum Internet…',
+    camWaiting: '✅ Kamera läuft und wartet auf Zuschauer',
+    camLive: '✅ Kamera läuft · Zuschauer jetzt: {n}',
+    reconnecting: 'Verbindung wird wiederhergestellt…',
+    noCamAccess: 'Kein Zugriff auf die Kamera. Erlaube den Kamerazugriff und öffne die App erneut.',
+    pairTimer: 'Der Code gilt noch {m} Minuten und nur für ein Handy',
+    shareText: 'Einmalcode für die Verbindung mit der Shumi Kamera (10 Minuten gültig): {code}',
+    shareTitle: 'Code senden',
+    backToast: 'Zum Schließen der Kamera erneut „Zurück“ drücken',
+    full: 'Es sind bereits 2 Handys berechtigt. Entferne zuerst eines.',
+    noAnswer: 'Keine Antwort von der Kamera. Prüfe, ob der Code stimmt und die Kamera läuft.',
+    badCode: 'Der Code ist falsch, bereits benutzt oder abgelaufen. Erstelle auf dem Kamera-Handy einen neuen Code.',
+    netErr: 'Verbindungsproblem. Bitte versuche es erneut.',
+    live: '🔴 Live',
+    camOff: 'Die Kamera ist gerade aus. Neuer Versuch…',
+    netRetry: 'Verbindungsproblem. Neuer Versuch…',
+    pressLeave: 'Tippe auf „Trennen“, um zum Menü zurückzukehren.',
+    dFull: 'Für diese Kamera sind bereits 2 Handys berechtigt.',
+    dRemoved: 'Die Berechtigung dieses Handys wurde an der Kamera entfernt.',
+    dNotAllowed: 'Dieses Handy ist nicht berechtigt, die Kamera anzusehen.',
+    dRevoked: 'Alle Berechtigungen für die Kamera wurden aufgehoben. Verbinde dich mit einem neuen Code erneut.',
+    nNewViewer: 'Ein neues Zuschauer-Handy wurde zur Kamera hinzugefügt: {name}. Wenn du das nicht warst, entferne es auf dem Kamera-Handy.',
+    nAlarm: '⚠️ Sicherheitswarnung an der Kamera. Prüfe das Sicherheitsprotokoll auf dem Kamera-Handy.',
+    lAdded: 'Zuschauer-Handy hinzugefügt: {name}',
+    lRemoved: 'Berechtigung entfernt: {name}',
+    lExpired: 'Ein Kopplungscode ist ungenutzt abgelaufen',
+    lCancelled: 'Ein Kopplungscode wurde verworfen',
+    lRevoked: 'Alle Zuschauer wurden getrennt und der Code erneuert',
+    lUnknown: 'Eine unbekannte Verbindung wurde abgelehnt (kein Berechtigungsnachweis)',
+    lBadAuth: 'Ein Zugriffsversuch mit falscher Berechtigung wurde abgelehnt',
+    lMany: '{n} Verbindungsversuche wurden in 10 Minuten abgelehnt. Möglicherweise versucht jemand, sich zu verbinden. Empfohlen: „Alle Zuschauer trennen und Code erneuern“.',
+    lSwap: 'Die Verbindung von {name} wird ständig ersetzt. Möglicherweise wird die Berechtigung auf zwei Handys genutzt, oder der Empfang ist schwach. Wenn das verdächtig wirkt, entferne das Handy.'
+  },
+  fr: {
+    appName: 'Caméra Shumi',
+    goCamera: '📷 Ce téléphone est la caméra',
+    goViewer: '👀 Je veux regarder la caméra',
+    legalTitle: 'Avant de commencer',
+    legal1: 'Respectez la vie privée des personnes filmées. Utilisez l\'application uniquement chez vous et informez les personnes présentes qu\'une caméra est active.',
+    legal2: 'Dans certains pays, la loi interdit de filmer ou d\'enregistrer une personne à son insu ou sans son consentement.',
+    legal3: 'Vous êtes seul et entièrement responsable de l\'utilisation de l\'application, y compris la diffusion et le visionnage, et du respect de la loi du pays où vous vous trouvez.',
+    legalAccept: 'J\'ai lu et j\'accepte',
+    back: 'Retour',
+    enterTitle: 'Connecter un téléphone spectateur',
+    enterHelp: 'Sur le téléphone caméra, appuyez sur « Ajouter un téléphone spectateur » et saisissez ici le code affiché. Le code est à usage unique et valable 10 minutes.',
+    connect: 'Connecter',
+    codeLen: 'Le code doit comporter 10 chiffres',
+    camStarting: 'Démarrage de la caméra…',
+    flipCam: 'Changer de caméra',
+    dimBtn: 'Assombrir l\'écran',
+    viewersTitle: 'Téléphones autorisés à regarder (2 max.)',
+    pairHelp: 'Code à usage unique pour le nouveau téléphone spectateur :',
+    sharePair: 'Envoyer le code',
+    cancelPair: 'Annuler le code',
+    addViewer: '➕ Ajouter un téléphone spectateur',
+    revokeAll: '🔒 Déconnecter tous les spectateurs et changer le code',
+    logTitle: 'Journal de sécurité',
+    keepOpen: 'Laissez l\'application ouverte et le téléphone branché sur le chargeur.',
+    stopCam: '⏹ Arrêter la diffusion et revenir au menu',
+    tapAgainStop: 'Appuyez de nouveau pour confirmer l\'arrêt',
+    connecting: 'Connexion à la caméra…',
+    zoomHint: 'Zoom : écartez deux doigts · double appui pour réinitialiser',
+    exitFs: '✕ Quitter le plein écran',
+    soundOn: '🔊 Activer le son',
+    soundOff: '🔇 Couper le son',
+    fullBtn: 'Plein écran',
+    leave: 'Se déconnecter de la caméra et revenir au menu',
+    leaveConfirm: 'Appuyez de nouveau pour confirmer (un nouveau code sera nécessaire)',
+    liveMark: '📷 Diffusion en cours',
+    dimText: 'L\'écran est éteint et la caméra continue de diffuser.\nTouchez l\'écran pour le rallumer.',
+    updAuto: 'Rechercher automatiquement les mises à jour à chaque ouverture',
+    updCheck: 'Rechercher les mises à jour maintenant',
+    updStore: 'Configurer la mise à jour automatique dans Google Play',
+    version: 'Version {v}',
+    phone: 'Téléphone',
+    noEvents: 'Aucun événement',
+    noViewers: 'Aucun téléphone autorisé pour le moment',
+    added: 'Ajouté {t}',
+    lastSeen: 'vu pour la dernière fois {t}',
+    remove: 'Retirer',
+    tapAgain: 'Appuyez de nouveau pour confirmer',
+    camOffline: 'Connexion à Internet…',
+    camWaiting: '✅ La caméra fonctionne et attend des spectateurs',
+    camLive: '✅ La caméra fonctionne · spectateurs en ce moment : {n}',
+    reconnecting: 'Reconnexion…',
+    noCamAccess: 'Pas d\'accès à la caméra. Autorisez l\'accès à la caméra et rouvrez l\'application.',
+    pairTimer: 'Le code est encore valable {m} minutes et pour un seul téléphone',
+    shareText: 'Code à usage unique pour se connecter à la Caméra Shumi (valable 10 minutes) : {code}',
+    shareTitle: 'Envoyer le code',
+    backToast: 'Appuyez de nouveau sur Retour pour fermer la caméra',
+    full: 'Deux téléphones sont déjà autorisés. Retirez-en un d\'abord.',
+    noAnswer: 'Pas de réponse de la caméra. Vérifiez que le code est correct et que la caméra fonctionne.',
+    badCode: 'Le code est erroné, déjà utilisé ou expiré. Créez un nouveau code sur le téléphone caméra.',
+    netErr: 'Problème de connexion. Veuillez réessayer.',
+    live: '🔴 En direct',
+    camOff: 'La caméra est éteinte pour le moment. Nouvelle tentative…',
+    netRetry: 'Problème de connexion. Nouvelle tentative…',
+    pressLeave: 'Appuyez sur « Se déconnecter » pour revenir au menu.',
+    dFull: 'Deux téléphones sont déjà autorisés pour cette caméra.',
+    dRemoved: 'L\'autorisation de ce téléphone a été retirée sur la caméra.',
+    dNotAllowed: 'Ce téléphone n\'est pas autorisé à regarder la caméra.',
+    dRevoked: 'Toutes les autorisations de la caméra ont été annulées. Reconnectez-vous avec un nouveau code.',
+    nNewViewer: 'Un nouveau téléphone spectateur a été ajouté à la caméra : {name}. Si ce n\'est pas vous, retirez-le sur le téléphone caméra.',
+    nAlarm: '⚠️ Alerte de sécurité sur la caméra. Consultez le journal de sécurité sur le téléphone caméra.',
+    lAdded: 'Téléphone spectateur ajouté : {name}',
+    lRemoved: 'Autorisation retirée : {name}',
+    lExpired: 'Un code d\'association a expiré sans être utilisé',
+    lCancelled: 'Un code d\'association a été annulé',
+    lRevoked: 'Tous les spectateurs ont été déconnectés et le code a été changé',
+    lUnknown: 'Une connexion non identifiée a été refusée (aucune preuve d\'autorisation)',
+    lBadAuth: 'Une tentative de visionnage avec une autorisation erronée a été refusée',
+    lMany: '{n} tentatives de connexion ont été refusées en 10 minutes. Quelqu\'un essaie peut-être de se connecter. Il est conseillé d\'appuyer sur « Déconnecter tous les spectateurs et changer le code ».',
+    lSwap: 'La connexion de {name} est sans cesse remplacée. Son autorisation est peut-être utilisée sur deux téléphones, ou sa réception est faible. Si cela vous semble suspect, retirez-le.'
+  }
+};
 
+// Current language: the saved choice, else the phone's own language, else English
+function detectLang() {
+  const saved = load('lang');
+  if (saved && I18N[saved]) return saved;
+  const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const p of prefs) {
+    let c = String(p).toLowerCase().split('-')[0];
+    if (c === 'iw') c = 'he'; // old Android code for Hebrew
+    if (I18N[c]) return c;
+  }
+  return 'en';
+}
+let LANG = 'en';
+function t(key, vars) {
+  let s = I18N[LANG][key]; if (s === undefined) s = I18N.en[key]; if (s === undefined) return key;
+  if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
+  return s;
+}
+// Translate a message object { k, p } that came from the other phone or from the log
+function tMsg(m) {
+  if (!m || typeof m.k !== 'string' || !/^[dnl][A-Z]\w*$/.test(m.k)) return '';
+  const p = Object.assign({}, m.p || {});
+  if ('name' in p && !p.name) p.name = t('phone');
+  return t(m.k, p);
+}
+function applyLang(lang, remember) {
+  LANG = I18N[lang] ? lang : 'en';
+  if (remember) save('lang', LANG);
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'he' ? 'rtl' : 'ltr';
+  document.title = t('appName');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  // Texts shown by the Android side (Back toast, share sheet title)
+  try { if (A.setUiStrings) A.setUiStrings(t('backToast'), t('shareTitle')); } catch (e) {}
+  // Language of the update messages shown by the Android side
+  try { if (A.setLanguage) A.setLanguage(LANG); } catch (e) {}
+  try { if (A.getAppVersion && $('updVer')) $('updVer').textContent = t('version', { v: A.getAppVersion() }); } catch (e) {}
+}
+
+/* ---------- Security helpers ---------- */
+const MAX_VIEWERS = 2;                  // at most two phones may be paired at any time
+const PAIR_TTL = 10 * 60 * 1000;        // a pairing code lives for 10 minutes
+const AUTH_TIMEOUT = 10000;             // a viewer must prove its key within 10 seconds
+const FAIL_WINDOW = 10 * 60 * 1000;     // window for counting rejected attempts
+const FAIL_LIMIT = 3;                   // rejected attempts in the window that raise an alarm
+
+function randBytes(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function toHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
+function toB64(b) { return btoa(String.fromCharCode.apply(null, b)); }
+function fromB64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function loadJson(k, d) { try { return JSON.parse(load(k)) || d; } catch (e) { return d; } }
+function saveJson(k, v) { save(k, JSON.stringify(v)); }
+
+// Unbiased random 10-digit code (rejection sampling)
+function newCode() {
+  let s = '';
+  while (s.length < 10) { const b = randBytes(1)[0]; if (b < 250) s += String(b % 10); }
+  return s;
+}
+
+// HMAC-SHA256 of a message with a shared secret key; the key itself never travels after pairing
+async function hmac(keyB64, msg) {
+  const key = await crypto.subtle.importKey('raw', fromB64(keyB64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+  return toB64(new Uint8Array(sig));
+}
+// Constant-time string comparison
+function sameStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+// Readable phone name from the browser user agent (e.g. "SM-F956B")
+function deviceName() {
+  const m = navigator.userAgent.match(/Android [\d.]+; ([^;)]+)/);
+  return (m ? m[1].replace(/ Build.*$/, '') : '').trim().slice(0, 40);
+}
+function fmtTime(t) {
+  const d = new Date(t);
+  return d.toLocaleDateString(LANG, { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+/* ---------- Camera mode ---------- */
+let camStream = null, camPeer = null, pairPeer = null, facing = load('facing') || 'environment';
+const activeCalls = new Set();
+const sessions = new Map();   // viewer device id -> { conn, call }
+let pairing = null;           // { code, expires, timer }
+let failTimes = [];           // times of rejected attempts
+const swapTimes = {};         // device id -> times its session was replaced by another connection
+
+// Camera identity: a long random ID that is never shown, so it cannot be guessed
+function camId() {
+  let id = load('camId');
+  if (!id) { id = toHex(randBytes(16)); save('camId', id); }
+  return id;
+}
+function getViewers() { return loadJson('viewers', []); }
+function setViewers(v) { saveJson('viewers', v); renderViewers(); }
+
+// Security log entries keep a text key and its values, so they show in the current language
+function logEvent(k, p, alarm) {
+  const log = loadJson('secLog', []);
+  log.unshift({ t: Date.now(), k, p: p || {}, alarm: !!alarm });
+  saveJson('secLog', log.slice(0, 40));
+  renderLog();
+  if (alarm) {
+    const box = $('alertBox');
+    box.style.background = ''; box.textContent = '⚠️ ' + tMsg({ k, p });
+    box.style.display = 'block';
+    // Show the alert on the dimmed screen too, and tell the connected viewers
+    if ($('dim').style.display === 'flex') dimOffNow();
+    notifyViewers('nAlarm');
+  }
+}
+function renderLog() {
+  const log = loadJson('secLog', []).filter(e => e.k);
+  $('log').innerHTML = log.length
+    ? log.slice(0, 15).map(e => '<div' + (e.alarm ? ' style="color:#ff8a80"' : '') + '>' + fmtTime(e.t) + ' · ' + esc(tMsg(e)) + '</div>').join('')
+    : '<div>' + esc(t('noEvents')) + '</div>';
+}
+function renderViewers() {
+  const v = getViewers();
+  $('viewerList').innerHTML = v.length
+    ? v.map(x => '<div class="item"><span>' + (sessions.has(x.id) ? '🟢 ' : '⚪ ') + esc(x.name || t('phone')) +
+        '<br><small class="muted">' + esc(t('added', { t: fmtTime(x.added) })) + (x.lastSeen ? ' · ' + esc(t('lastSeen', { t: fmtTime(x.lastSeen) })) : '') + '</small></span>' +
+        '<button data-id="' + esc(x.id) + '">' + esc(t('remove')) + '</button></div>').join('')
+    : '<div class="muted">' + esc(t('noViewers')) + '</div>';
+  $('viewerList').querySelectorAll('button[data-id]').forEach(b => { b.onclick = () => removeViewer(b.dataset.id); });
+  $('addViewer').style.display = (v.length >= MAX_VIEWERS || pairing) ? 'none' : 'block';
+}
+function removeViewer(id) {
+  const v = getViewers(), x = v.find(y => y.id === id);
+  if (!x || !confirmTwice('rm-' + id)) return;
+  setViewers(v.filter(y => y.id !== id));
+  dropSession(id, 'dRemoved');
+  logEvent('lRemoved', { name: x.name });
+}
+// Ask for a second tap before a destructive action
+const armed = {};
+function confirmTwice(key) {
+  if (armed[key]) { clearTimeout(armed[key]); delete armed[key]; return true; }
+  armed[key] = setTimeout(() => { delete armed[key]; }, 4000);
+  showToast(t('tapAgain'));
+  return false;
+}
+function showToast(t) { const b = $('alertBox'); b.style.background = '#444'; b.textContent = t; b.style.display = 'block'; setTimeout(() => { b.style.display = 'none'; b.style.background = ''; }, 3000); }
+
+function notifyViewers(k, p) {
+  sessions.forEach(s => { try { s.conn.send({ t: 'notice', k, p: p || {} }); } catch (e) {} });
+}
+function dropSession(id, reason) {
+  const s = sessions.get(id); if (!s) return;
+  sessions.delete(id);
+  try { if (reason) s.conn.send({ t: 'denied', k: reason }); } catch (e) {}
+  setTimeout(() => { try { s.call && s.call.close(); } catch (e) {} try { s.conn.close(); } catch (e) {} }, 300);
+  renderViewers(); updateCamStatus();
+}
+function recordFailure(what) {
+  const now = Date.now();
+  failTimes = failTimes.filter(t => now - t < FAIL_WINDOW); failTimes.push(now);
+  const many = failTimes.length >= FAIL_LIMIT;
+  logEvent(what);
+  if (many) logEvent('lMany', { n: failTimes.length }, true);
+}
 
 async function startCameraStream() {
   if (camStream) camStream.getTracks().forEach(t => t.stop());
@@ -180,7 +797,7 @@ async function startCameraStream() {
   });
   // Tell the encoder to favour sharp detail over smooth motion
   camStream.getVideoTracks().forEach(t => { try { t.contentHint = 'detail'; } catch (e) {} });
-  $('camVideo').srcObject = camStream;
+  if ($('dim').style.display !== 'flex') $('camVideo').srcObject = camStream;
   // Push the new tracks into calls that are already open (after flipping the camera)
   activeCalls.forEach(call => {
     const pc = call.peerConnection; if (!pc) return;
@@ -193,78 +810,190 @@ async function startCameraStream() {
 
 function updateCamStatus() {
   const n = activeCalls.size;
-  if (!camPeer || camPeer.disconnected) setStatus($('camStatus'), 'מתחבר לאינטרנט…', 'warn');
-  else if (n === 0) setStatus($('camStatus'), '✅ המצלמה פועלת וממתינה לצופים', 'ok');
-  else setStatus($('camStatus'), '✅ המצלמה פועלת · צופים עכשיו: ' + n, 'ok');
+  if (!camPeer || camPeer.disconnected) setStatus($('camStatus'), t('camOffline'), 'warn');
+  else if (n === 0) setStatus($('camStatus'), t('camWaiting'), 'ok');
+  else setStatus($('camStatus'), t('camLive', { n }), 'ok');
 }
 
-function startCameraPeer(code) {
-  if (camPeer) { try { camPeer.destroy(); } catch (e) {} }
-  camPeer = new Peer(PREFIX + code, { config: ICE, debug: 0 });
-  camPeer.on('open', updateCamStatus);
-  // A viewer opens a data connection to ask for video; we call it back with the camera stream
-  camPeer.on('connection', conn => {
-    conn.on('open', () => {
-      const call = camPeer.call(conn.peer, camStream, { sdpTransform: highBitrateSdp });
-      if (call) boostQuality(call);
-      if (!call) return;
-      activeCalls.add(call); updateCamStatus();
+// A viewer connects: challenge it, and send video only after it proves it holds a paired key
+function handleViewerConn(conn) {
+  let done = false;
+  const nonce = toB64(randBytes(16));
+  const timer = setTimeout(() => { if (!done) { done = true; try { conn.close(); } catch (e) {} recordFailure('lUnknown'); } }, AUTH_TIMEOUT);
+  conn.on('open', () => { try { conn.send({ t: 'chal', n: nonce }); } catch (e) {} });
+  conn.on('data', async msg => {
+    if (done || !msg || msg.t !== 'auth') return;
+    done = true; clearTimeout(timer);
+    const v = getViewers(), x = v.find(y => y.id === msg.dev);
+    const ok = x && sameStr(await hmac(x.key, nonce + '|' + camId() + '|' + x.id), msg.mac);
+    if (!ok) {
+      try { conn.send({ t: 'denied', k: 'dNotAllowed' }); } catch (e) {}
+      setTimeout(() => { try { conn.close(); } catch (e) {} }, 300);
+      recordFailure('lBadAuth');
+      return;
+    }
+    // Same phone connecting again replaces its old session. Many swaps in a short time
+    // can mean two phones are using the same key, so raise an alarm.
+    if (sessions.has(x.id)) {
+      const now = Date.now();
+      swapTimes[x.id] = (swapTimes[x.id] || []).filter(t => now - t < 120000).concat(now);
+      const old = sessions.get(x.id); sessions.delete(x.id);
+      try { old.call && old.call.close(); } catch (e) {} try { old.conn.close(); } catch (e) {}
+      if (swapTimes[x.id].length >= 6) {
+        swapTimes[x.id] = [];
+        logEvent('lSwap', { name: x.name }, true);
+      }
+    }
+    x.lastSeen = Date.now(); setViewers(v);
+    const call = camPeer.call(conn.peer, camStream, { sdpTransform: highBitrateSdp });
+    const s = { conn, call };
+    sessions.set(x.id, s);
+    if (call) {
+      boostQuality(call);
+      activeCalls.add(call);
       const drop = () => { activeCalls.delete(call); updateCamStatus(); };
       call.on('close', drop); call.on('error', drop);
-      conn.on('close', () => { try { call.close(); } catch (e) {} drop(); });
+    }
+    conn.on('close', () => {
+      try { call && call.close(); } catch (e) {}
+      if (sessions.get(x.id) === s) sessions.delete(x.id);
+      renderViewers(); updateCamStatus();
     });
+    renderViewers(); updateCamStatus();
   });
+}
+
+function startCameraPeer() {
+  if (camPeer) { try { camPeer.destroy(); } catch (e) {} }
+  camPeer = new Peer(PREFIX + camId(), { config: ICE, debug: 0 });
+  camPeer.on('open', updateCamStatus);
+  camPeer.on('connection', handleViewerConn);
   camPeer.on('disconnected', () => { updateCamStatus(); setTimeout(() => { if (camPeer && camPeer.disconnected && !camPeer.destroyed) camPeer.reconnect(); }, 3000); });
   camPeer.on('error', err => {
     // After a reload the old ID can stay reserved for a short while; retry until it is free
     if (err.type === 'unavailable-id' || err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-      setStatus($('camStatus'), 'מתחבר מחדש…', 'warn');
-      setTimeout(() => startCameraPeer(code), 5000);
+      setStatus($('camStatus'), t('reconnecting'), 'warn');
+      setTimeout(startCameraPeer, 5000);
     }
   });
 }
 
+/* ---- Pairing: a one-time 10-digit code that is open for 10 minutes and for one phone only ---- */
+function startPairing() {
+  if (getViewers().length >= MAX_VIEWERS) { showToast(t('full')); return; }
+  stopPairing();
+  const code = newCode();
+  pairing = { code, expires: Date.now() + PAIR_TTL };
+  $('pairCode').textContent = pretty(code);
+  $('pairBox').style.display = 'block';
+  renderViewers();
+  pairing.timer = setInterval(() => {
+    const left = pairing.expires - Date.now();
+    if (left <= 0) { stopPairing(); logEvent('lExpired'); return; }
+    $('pairTimer').textContent = t('pairTimer', { m: Math.ceil(left / 60000) });
+  }, 1000);
+  openPairPeer(code);
+}
+function openPairPeer(code) {
+  pairPeer = new Peer(PREFIX + 'pair-' + code, { config: ICE, debug: 0 });
+  pairPeer.on('connection', conn => {
+    conn.on('data', async msg => {
+      if (!pairing || pairing.code !== code || !msg || msg.t !== 'pair' || typeof msg.dev !== 'string' || msg.dev.length !== 32) {
+        try { conn.close(); } catch (e) {} return;
+      }
+      const v = getViewers().filter(y => y.id !== msg.dev);
+      if (v.length >= MAX_VIEWERS) { try { conn.send({ t: 'denied', k: 'dFull' }); } catch (e) {} return; }
+      const name = String(msg.name || '').slice(0, 40);
+      // The code is used up from this moment, so a second phone cannot use it
+      clearInterval(pairing.timer); pairing = null;
+      const key = toB64(randBytes(32));
+      v.push({ id: msg.dev, name, key, added: Date.now(), lastSeen: 0 });
+      setViewers(v);
+      try { conn.send({ t: 'paired', cam: camId(), key }); } catch (e) {}
+      $('pairBox').style.display = 'none';
+      // Give the reply a moment to arrive, then close the pairing channel
+      setTimeout(() => { try { conn.close(); } catch (e) {} if (!pairing) stopPairing(); }, 1500);
+      notifyViewers('nNewViewer', { name });
+      logEvent('lAdded', { name });
+    });
+  });
+  pairPeer.on('error', err => {
+    if (pairing && pairing.code === code && (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error')) {
+      setTimeout(() => { if (pairing && pairing.code === code) { try { pairPeer.destroy(); } catch (e) {} openPairPeer(code); } }, 5000);
+    }
+  });
+}
+function stopPairing() {
+  if (pairing) clearInterval(pairing.timer);
+  pairing = null;
+  if (pairPeer) { try { pairPeer.destroy(); } catch (e) {} pairPeer = null; }
+  $('pairBox').style.display = 'none';
+  renderViewers();
+}
+
+// Disconnect everybody, forget all keys and move the camera to a new hidden ID
+function revokeAll() {
+  if (!confirmTwice('revoke')) return;
+  stopPairing();
+  Array.from(sessions.keys()).forEach(id => dropSession(id, 'dRevoked'));
+  save('camId', ''); setViewers([]);
+  failTimes = [];
+  $('alertBox').style.display = 'none';
+  logEvent('lRevoked');
+  setTimeout(startCameraPeer, 800);
+}
+
+let dimOffNow = () => {};
 async function runCamera() {
   show('camera');
-  let code = load('camCode');
-  if (!code) { code = newCode(); save('camCode', code); }
   save('role', 'camera'); A.setMode('camera');
-  $('viewerLink').textContent = pretty(code);
+  renderViewers(); renderLog();
   try {
     await startCameraStream();
   } catch (e) {
-    setStatus($('camStatus'), 'אין גישה למצלמה. יש לאשר גישה למצלמה ולרענן את הדף.', 'bad');
+    setStatus($('camStatus'), t('noCamAccess'), 'bad');
     return;
   }
   keepAwake();
-  startCameraPeer(code);
-  $('shareLink').onclick = () => A.share('קוד הצפייה במצלמה של שומי: ' + pretty(code));
+  startCameraPeer();
+  $('addViewer').onclick = startPairing;
+  $('cancelPair').onclick = () => { stopPairing(); logEvent('lCancelled'); };
+  $('sharePair').onclick = () => { if (pairing) A.share(t('shareText', { code: pretty(pairing.code) })); };
+  $('revokeAll').onclick = revokeAll;
   $('flipCam').onclick = async () => {
     facing = facing === 'environment' ? 'user' : 'environment'; save('facing', facing);
     try { await startCameraStream(); } catch (e) {}
   };
-  let dimTimer = null;
+  let dimTimer = null, markTimer = null;
+  // Move the "camera on" marker now and then so it does not burn into the screen
+  const moveMark = () => {
+    const m = $('liveMark');
+    m.style.top = (10 + Math.random() * 60) + 'vh'; m.style.left = (5 + Math.random() * 55) + 'vw';
+  };
   const dimOn = () => {
     $('dim').style.display = 'flex'; $('dimText').style.visibility = 'visible';
     $('camVideo').srcObject = null; // stop drawing the preview, the stream keeps going
     A.setDim(true);
-    // Hide the hint after a few seconds so the screen is fully black
+    // Hide the hint after a few seconds; the small red marker stays so it is clear the camera is on
     clearTimeout(dimTimer); dimTimer = setTimeout(() => { $('dimText').style.visibility = 'hidden'; }, 5000);
+    clearInterval(markTimer); markTimer = setInterval(moveMark, 60000);
   };
   const dimOff = () => {
-    clearTimeout(dimTimer); $('dim').style.display = 'none';
+    clearTimeout(dimTimer); clearInterval(markTimer); $('dim').style.display = 'none';
     $('camVideo').srcObject = camStream; A.setDim(false);
   };
+  dimOffNow = dimOff;
   $('dimBtn').onclick = dimOn;
   // Stop broadcasting and return to the role menu (two taps, so it is not pressed by accident)
   let stopArmed = null;
   $('stopCam').onclick = () => {
     if (!stopArmed) {
-      $('stopCam').textContent = 'ללחוץ שוב לאישור העצירה';
-      stopArmed = setTimeout(() => { stopArmed = null; $('stopCam').textContent = '⏹ עצירת שידור וחזרה לתפריט'; }, 4000);
+      $('stopCam').textContent = t('tapAgainStop');
+      stopArmed = setTimeout(() => { stopArmed = null; $('stopCam').textContent = t('stopCam'); }, 4000);
       return;
     }
     clearTimeout(stopArmed);
+    stopPairing();
     try { camPeer && camPeer.destroy(); } catch (e) {}
     if (camStream) camStream.getTracks().forEach(t => t.stop());
     save('role', ''); A.setMode('home');
@@ -276,42 +1005,102 @@ async function runCamera() {
   const armIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if ($('dim').style.display !== 'flex') dimOn(); }, 120000); };
   ['touchstart', 'click'].forEach(ev => document.addEventListener(ev, armIdle, { passive: true }));
   armIdle();
+  // Refresh the green dots and "last seen" times
+  setInterval(renderViewers, 30000);
   // Watchdog: if the browser silently drops the server connection, rebuild it
-  setInterval(() => { if (camPeer && camPeer.destroyed) startCameraPeer(code); }, 15000);
+  setInterval(() => { if (camPeer && camPeer.destroyed) startCameraPeer(); }, 15000);
 }
 
 /* ---------- Viewer mode ---------- */
 let viewPeer = null, viewConn = null, gotVideo = false, lastFrameAt = 0;
 
-function runViewer(code) {
+// Stable random ID of this viewing phone
+function devId() {
+  let id = load('devId');
+  if (!id || id.length !== 32) { id = toHex(randBytes(16)); save('devId', id); }
+  return id;
+}
+
+// Use a one-time code to receive a personal key from the camera
+function pairWithCode(code) {
+  const err = t => { $('codeErr').textContent = t; $('codeErr').style.display = 'block'; $('codeGo').disabled = false; };
+  $('codeErr').style.display = 'none'; $('codeGo').disabled = true;
+  const p = new Peer(undefined, { config: ICE, debug: 0 });
+  let finished = false;
+  const fail = t => { if (finished) return; finished = true; try { p.destroy(); } catch (e) {} err(t); };
+  const giveUp = setTimeout(() => fail(t('noAnswer')), 20000);
+  p.on('open', () => {
+    const c = p.connect(PREFIX + 'pair-' + code, { reliable: true });
+    c.on('open', () => c.send({ t: 'pair', dev: devId(), name: deviceName() }));
+    c.on('data', msg => {
+      if (!msg) return;
+      if (msg.t === 'denied') { clearTimeout(giveUp); fail(tMsg(msg) || t('badCode')); return; }
+      if (msg.t !== 'paired' || typeof msg.cam !== 'string' || typeof msg.key !== 'string') return;
+      clearTimeout(giveUp); finished = true;
+      saveJson('pairing', { cam: msg.cam, key: msg.key });
+      try { p.destroy(); } catch (e) {}
+      $('codeGo').disabled = false;
+      runViewer();
+    });
+  });
+  p.on('error', e => { clearTimeout(giveUp); fail(e.type === 'peer-unavailable' ? t('badCode') : t('netErr')); });
+}
+
+function runViewer() {
+  const pair = loadJson('pairing', null);
+  if (!pair) { show('enter'); return; }
   show('viewer');
-  save('viewCode', code); save('role', 'viewer'); A.setMode('viewer');
+  save('role', 'viewer'); A.setMode('viewer');
   keepAwake();
   const video = $('viewVideo');
+  let revoked = false;
+
+  function unpair(msg) {
+    revoked = true;
+    save('pairing', ''); save('role', '');
+    try { viewPeer && viewPeer.destroy(); } catch (e) {}
+    setStatus($('viewStatus'), msg + ' ' + t('pressLeave'), 'bad');
+  }
 
   function connectToCamera() {
-    if (!viewPeer || viewPeer.destroyed || !viewPeer.open) return;
+    if (revoked || !viewPeer || viewPeer.destroyed || !viewPeer.open) return;
     if (viewConn) { try { viewConn.close(); } catch (e) {} }
-    setStatus($('viewStatus'), 'מתחבר למצלמה…', 'warn');
-    viewConn = viewPeer.connect(PREFIX + code, { reliable: true });
+    setStatus($('viewStatus'), t('connecting'), 'warn');
+    const c = viewConn = viewPeer.connect(PREFIX + pair.cam, { reliable: true });
+    c.on('data', async msg => {
+      if (!msg) return;
+      if (msg.t === 'chal' && typeof msg.n === 'string') {
+        // Prove we hold the key without sending it
+        c.send({ t: 'auth', dev: devId(), mac: await hmac(pair.key, msg.n + '|' + pair.cam + '|' + devId()) });
+      } else if (msg.t === 'denied') {
+        unpair(tMsg(msg) || t('dNotAllowed'));
+      } else if (msg.t === 'notice') {
+        const txt = tMsg(msg); if (!txt) return;
+        const n = $('viewNotice'); n.textContent = txt; n.style.display = 'block';
+      }
+    });
   }
 
   function startViewerPeer() {
+    if (revoked) return;
     if (viewPeer) { try { viewPeer.destroy(); } catch (e) {} }
     viewPeer = new Peer(undefined, { config: ICE, debug: 0 });
     viewPeer.on('open', connectToCamera);
     viewPeer.on('call', call => {
+      // Accept video only from the camera we are paired with
+      if (call.peer !== PREFIX + pair.cam) { try { call.close(); } catch (e) {} return; }
       call.answer(undefined, { sdpTransform: highBitrateSdp }); // receive only; allow a high bitrate towards us
       call.on('stream', stream => {
         video.srcObject = stream; video.play().catch(() => {});
         gotVideo = true; lastFrameAt = Date.now();
-        setStatus($('viewStatus'), '🔴 שידור חי', 'ok');
+        setStatus($('viewStatus'), t('live'), 'ok');
       });
       call.on('close', () => { gotVideo = false; });
     });
     viewPeer.on('error', err => {
-      if (err.type === 'peer-unavailable') setStatus($('viewStatus'), 'המצלמה כבויה כרגע. מנסה שוב…', 'bad');
-      else setStatus($('viewStatus'), 'בעיית חיבור. מנסה שוב…', 'bad');
+      if (revoked) return;
+      if (err.type === 'peer-unavailable') setStatus($('viewStatus'), t('camOff'), 'bad');
+      else setStatus($('viewStatus'), t('netRetry'), 'bad');
       gotVideo = false;
     });
     viewPeer.on('disconnected', () => { if (!viewPeer.destroyed) viewPeer.reconnect(); });
@@ -323,6 +1112,7 @@ function runViewer(code) {
   startViewerPeer();
   // Watchdog: reconnect every few seconds while there is no live picture
   setInterval(() => {
+    if (revoked) return;
     const stale = Date.now() - lastFrameAt > 10000;
     if (!gotVideo || stale) {
       gotVideo = false;
@@ -331,9 +1121,22 @@ function runViewer(code) {
     }
   }, 8000);
 
+  setupViewerControls(video);
+  let leaveArmed = null;
+  $('changeCode').onclick = () => {
+    if (!revoked && !leaveArmed) {
+      $('changeCode').textContent = t('leaveConfirm');
+      leaveArmed = setTimeout(() => { leaveArmed = null; $('changeCode').textContent = t('leave'); }, 4000);
+      return;
+    }
+    save('role', ''); save('pairing', ''); location.reload();
+  };
+}
+
+function setupViewerControls(video) {
   $('soundBtn').onclick = () => {
     video.muted = !video.muted; video.play().catch(() => {});
-    $('soundBtn').textContent = video.muted ? '🔊 הפעלת קול' : '🔇 השתקה';
+    $('soundBtn').textContent = video.muted ? t('soundOn') : t('soundOff');
   };
   // Full screen: stretch the stage over the whole screen and hide the system bars
   window.enterFs = () => { document.body.classList.add('fs'); A.setFullscreen(true); A.setMode('viewer-fs'); };
@@ -387,30 +1190,42 @@ function runViewer(code) {
     if (e.touches.length === 1) pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx, ty };
     if (e.touches.length === 0) pan = null;
   }, { passive: true });
-  window.addEventListener('resize', apply);
-  $('changeCode').onclick = () => { save('role', ''); save('viewCode', ''); location.reload(); };
+}
+
+/* ---------- Legal notice ---------- */
+// Shown once per phone, before the first streaming or viewing
+function withLegal(next) {
+  if (load('legalOk') === '1') { next(); return; }
+  show('legal'); window.scrollTo(0, 0);
+  $('legalOk').onclick = () => { save('legalOk', '1'); next(); };
+  $('legalBack').onclick = () => show('home');
 }
 
 /* ---------- Start-up routing ---------- */
 (function init() {
-  // Remember the last role so the camera phone restarts by itself after a reload
-  const role = load('role');
-  if (role === 'camera') { runCamera(); return; }
-  if (role === 'viewer' && load('viewCode')) { runViewer(load('viewCode')); return; }
-  show('home');
-  $('goCamera').onclick = runCamera;
-  A.setMode('home');
-  $('goViewer').onclick = () => {
-    const c = load('viewCode');
-    if (c) { runViewer(c); return; }
-    show('enter');
-  };
+  // Old versions stored a permanent viewing code; it is no longer used
+  try { localStorage.removeItem('camCode'); localStorage.removeItem('viewCode'); } catch (e) {}
+  // Language picker
+  const sel = $('langSel');
+  Object.keys(LANGS).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = LANGS[c]; sel.appendChild(o); });
+  applyLang(detectLang(), false);
+  sel.value = LANG;
+  sel.onchange = () => applyLang(sel.value, true);
+
   $('codeBack').onclick = () => show('home');
   $('codeGo').onclick = () => {
     const c = $('codeInput').value.replace(/\D/g, '');
-    if (c.length !== 10) { $('codeErr').style.display = 'block'; return; }
-    runViewer(c);
+    if (c.length !== 10) { $('codeErr').textContent = t('codeLen'); $('codeErr').style.display = 'block'; return; }
+    pairWithCode(c);
   };
+  // Remember the last role so the camera phone restarts by itself after a reload
+  const role = load('role'), agreed = load('legalOk') === '1';
+  if (agreed && role === 'camera') { runCamera(); return; }
+  if (agreed && role === 'viewer' && loadJson('pairing', null)) { runViewer(); return; }
+  show('home');
+  A.setMode('home');
+  $('goCamera').onclick = () => withLegal(runCamera);
+  $('goViewer').onclick = () => withLegal(runViewer);
 })();
 </script>
 <script>
@@ -420,7 +1235,7 @@ function runViewer(code) {
   if (!A || !A.checkForUpdates) return;   // normal browser or an older app version
   const $ = id => document.getElementById(id);
   $('updBox').style.display = 'flex';
-  $('updVer').textContent = 'גרסה ' + A.getAppVersion();
+  $('updVer').textContent = t('version', { v: A.getAppVersion() });
   $('updAuto').checked = A.isAutoUpdateCheck();
   $('updAuto').onchange = e => A.setAutoUpdateCheck(e.target.checked);
   $('updCheck').onclick = () => A.checkForUpdates();

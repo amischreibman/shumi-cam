@@ -23,6 +23,9 @@ import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.InstallStatus;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * In-app updates through Google Play (flexible flow).
  *
@@ -45,6 +48,56 @@ final class UpdateHelper {
     private static final String PREFS = "updates";
     private static final String KEY_AUTO_CHECK = "auto_check";
     private static final String KEY_DECLINED_VERSION = "declined_version";
+
+    // Message keys, in the order used by the per-language tables below
+    private static final int S_CHECK_FAILED = 0, S_DOWNLOADING = 1, S_UP_TO_DATE = 2,
+            S_READY_TITLE = 3, S_READY_TEXT = 4, S_INSTALL_NOW = 5, S_LATER = 6;
+    private static final Map<String, String[]> TEXTS = new HashMap<>();
+    static {
+        TEXTS.put("he", new String[]{
+                "לא ניתן לבדוק עדכונים כרגע. הבדיקה פועלת רק כשהאפליקציה הותקנה מ-Google Play ויש חיבור לאינטרנט.",
+                "העדכון כבר בהורדה",
+                "מותקנת הגרסה האחרונה",
+                "עדכון מוכן להתקנה",
+                "גרסה חדשה הורדה. האפליקציה תיסגר ותיפתח מחדש לסיום ההתקנה.",
+                "התקנה עכשיו",
+                "אחר כך"});
+        TEXTS.put("en", new String[]{
+                "Can't check for updates right now. Checking works only when the app was installed from Google Play and there is an internet connection.",
+                "The update is already downloading",
+                "You have the latest version",
+                "Update ready to install",
+                "A new version has been downloaded. The app will close and reopen to finish installing.",
+                "Install now",
+                "Later"});
+        TEXTS.put("ru", new String[]{
+                "Сейчас невозможно проверить обновления. Проверка работает, только если приложение установлено из Google Play и есть подключение к интернету.",
+                "Обновление уже загружается",
+                "Установлена последняя версия",
+                "Обновление готово к установке",
+                "Новая версия загружена. Приложение закроется и откроется снова, чтобы завершить установку.",
+                "Установить сейчас",
+                "Позже"});
+        TEXTS.put("de", new String[]{
+                "Updates können gerade nicht geprüft werden. Die Prüfung funktioniert nur, wenn die App aus Google Play installiert wurde und eine Internetverbindung besteht.",
+                "Das Update wird bereits heruntergeladen",
+                "Die neueste Version ist installiert",
+                "Update bereit zur Installation",
+                "Eine neue Version wurde heruntergeladen. Die App wird geschlossen und neu geöffnet, um die Installation abzuschließen.",
+                "Jetzt installieren",
+                "Später"});
+        TEXTS.put("fr", new String[]{
+                "Impossible de rechercher les mises à jour pour le moment. La vérification ne fonctionne que si l'application a été installée depuis Google Play et qu'une connexion Internet est disponible.",
+                "La mise à jour est déjà en cours de téléchargement",
+                "Vous avez la dernière version",
+                "Mise à jour prête à être installée",
+                "Une nouvelle version a été téléchargée. L'application va se fermer et se rouvrir pour terminer l'installation.",
+                "Installer maintenant",
+                "Plus tard"});
+    }
+
+    /** Language chosen on the page; Hebrew until the page reports it */
+    private volatile String lang = "he";
 
     private final ComponentActivity activity;
     private final BusyCheck busy;
@@ -80,6 +133,15 @@ final class UpdateHelper {
 
     boolean isAutoCheck() {
         return prefs.getBoolean(KEY_AUTO_CHECK, true);
+    }
+
+    /** Called by the page whenever the user picks a language */
+    void setLanguage(String code) {
+        if (code != null && TEXTS.containsKey(code)) lang = code;
+    }
+
+    private String text(int key) {
+        return TEXTS.get(lang)[key];
     }
 
     void setAutoCheck(boolean on) {
@@ -118,7 +180,7 @@ final class UpdateHelper {
                 .addOnSuccessListener(info -> handleInfo(info, manual))
                 .addOnFailureListener(e -> {
                     // Typical cause: the app was not installed from Google Play, or there is no connection
-                    if (manual) toast("לא ניתן לבדוק עדכונים כרגע. הבדיקה פועלת רק כשהאפליקציה הותקנה מ-Google Play ויש חיבור לאינטרנט.");
+                    if (manual) toast(text(S_CHECK_FAILED));
                 });
     }
 
@@ -129,13 +191,13 @@ final class UpdateHelper {
         }
         if (info.installStatus() == InstallStatus.DOWNLOADING
                 || info.installStatus() == InstallStatus.PENDING) {
-            if (manual) toast("העדכון כבר בהורדה");
+            if (manual) toast(text(S_DOWNLOADING));
             return;
         }
         boolean available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
                 && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE);
         if (!available) {
-            if (manual) toast("מותקנת הגרסה האחרונה");
+            if (manual) toast(text(S_UP_TO_DATE));
             return;
         }
         if (!manual && prefs.getInt(KEY_DECLINED_VERSION, -1) == info.availableVersionCode()) return;
@@ -158,10 +220,10 @@ final class UpdateHelper {
         if (installDialogShown || activity.isFinishing()) return;
         installDialogShown = true;
         new AlertDialog.Builder(activity)
-                .setTitle("עדכון מוכן להתקנה")
-                .setMessage("גרסה חדשה הורדה. האפליקציה תיסגר ותיפתח מחדש לסיום ההתקנה.")
-                .setPositiveButton("התקנה עכשיו", (d, w) -> manager.completeUpdate())
-                .setNegativeButton("אחר כך", null)
+                .setTitle(text(S_READY_TITLE))
+                .setMessage(text(S_READY_TEXT))
+                .setPositiveButton(text(S_INSTALL_NOW), (d, w) -> manager.completeUpdate())
+                .setNegativeButton(text(S_LATER), null)
                 .setOnDismissListener(d -> installDialogShown = false)
                 .show();
     }
