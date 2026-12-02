@@ -35,6 +35,11 @@
   /* Dimmed overlay for the camera phone, saves battery while streaming */
   #dim { position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center;
     font-size:22px; color:#555; text-align:center; padding:20px; z-index:10; }
+  /* App updates block on the home screen */
+  .updbox { margin-top:auto; display:flex; flex-direction:column; gap:10px; }
+  .updrow { display:flex; align-items:center; gap:10px; font-size:18px; color:var(--muted); }
+  .updrow input { width:26px; height:26px; padding:0; letter-spacing:0; }
+  .updver { text-align:center; font-size:15px; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -44,6 +49,13 @@
   <h1>המצלמה של שומי</h1>
   <button id="goCamera">📷 הטלפון הזה הוא המצלמה</button>
   <button id="goViewer" style="background:#2f855a">👀 אני רוצה לצפות במצלמה</button>
+  <!-- App updates (shown only inside the Android app) -->
+  <div id="updBox" class="updbox" style="display:none">
+    <label class="updrow"><input type="checkbox" id="updAuto"> בדיקה אוטומטית לעדכונים בכל פתיחה</label>
+    <button id="updCheck" class="secondary">בדיקת עדכונים עכשיו</button>
+    <button id="updStore" class="secondary">הגדרת עדכון אוטומטי ב-Google Play</button>
+    <div id="updVer" class="updver"></div>
+  </div>
 </section>
 
 <!-- Viewer code entry -->
@@ -399,6 +411,20 @@ function runViewer(code) {
     if (c.length !== 10) { $('codeErr').style.display = 'block'; return; }
     runViewer(c);
   };
+})();
+</script>
+<script>
+/* ---------- App updates (Google Play in-app updates, handled by the Android app) ---------- */
+(() => {
+  const A = window.Android;
+  if (!A || !A.checkForUpdates) return;   // normal browser or an older app version
+  const $ = id => document.getElementById(id);
+  $('updBox').style.display = 'flex';
+  $('updVer').textContent = 'גרסה ' + A.getAppVersion();
+  $('updAuto').checked = A.isAutoUpdateCheck();
+  $('updAuto').onchange = e => A.setAutoUpdateCheck(e.target.checked);
+  $('updCheck').onclick = () => A.checkForUpdates();
+  $('updStore').onclick = () => A.openStorePage();
 })();
 </script>
 </body>

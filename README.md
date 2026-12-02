@@ -33,3 +33,12 @@ SHUMI_UPLOAD_KEY_PASSWORD=...
 
 When they are missing, `bundleRelease` still runs but produces an unsigned bundle.
 Google Play App Signing holds the app signing key; the key above is only the upload key.
+
+## Updates
+
+- In-app updates use the Google Play In-App Updates API (flexible flow, `UpdateHelper.java`).
+  They work only for installs from Google Play; test them with Play internal app sharing or an internal testing track.
+- The home screen has: automatic check on launch (on by default), a "check now" button, and a shortcut to the
+  app's Play Store page, where automatic installation of updates is turned on or off (an app cannot change that setting).
+- An update downloads in the background and its install (which restarts the app) is offered only on the home screen,
+  so a running camera or viewer is never interrupted.

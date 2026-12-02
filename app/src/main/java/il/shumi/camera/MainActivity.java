@@ -61,6 +61,7 @@ public class MainActivity extends ComponentActivity {
     private OnBackPressedCallback backCallback;
     private ActivityResultLauncher<String[]> permLauncher;
     private PermissionRequest pendingWebRequest;
+    private UpdateHelper updates;
 
     /** Current page mode reported by the page: "home", "camera", "viewer", "viewer-fs" */
     private String mode = "home";
@@ -91,6 +92,9 @@ public class MainActivity extends ComponentActivity {
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+
+        // Google Play in-app updates; never interrupt a running camera or viewer
+        updates = new UpdateHelper(this, () -> !"home".equals(mode));
 
         setupInsets();
         setupBackHandling();
@@ -243,8 +247,15 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        updates.onResume();
+    }
+
+    @Override
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
+        updates.onDestroy();
         if (web != null) web.destroy();
         super.onDestroy();
     }
@@ -257,8 +268,28 @@ public class MainActivity extends ComponentActivity {
                 mode = m;
                 ui.removeCallbacks(rearmBack);
                 updateBackCallback();
+                updates.onModeChanged();
             });
         }
+
+        // App version shown on the home screen
+        @JavascriptInterface
+        public String getAppVersion() { return BuildConfig.VERSION_NAME; }
+
+        // Automatic update check on launch (on by default)
+        @JavascriptInterface
+        public boolean isAutoUpdateCheck() { return updates.isAutoCheck(); }
+
+        @JavascriptInterface
+        public void setAutoUpdateCheck(final boolean on) { updates.setAutoCheck(on); }
+
+        // Manual "check for updates" button
+        @JavascriptInterface
+        public void checkForUpdates() { runOnUiThread(() -> updates.checkNow()); }
+
+        // Play Store page, where automatic installation of updates is set
+        @JavascriptInterface
+        public void openStorePage() { runOnUiThread(() -> updates.openStorePage()); }
 
         // Dim the screen to save battery while the camera keeps running
         @JavascriptInterface
