@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark full-screen theme; the window colour matches the page background -->
+    <style name="Theme.ShumiCamera" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page_background</item>
+        <item name="android:colorPrimary">@color/brand_blue</item>
+        <item name="android:colorAccent">@color/brand_blue</item>
+    </style>
+</resources>
