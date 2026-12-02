@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>המצלמה של שומי</title>
+<style>
+  :root { --bg:#111; --fg:#fff; --muted:#aaa; --ok:#1e9e4a; --warn:#d08a00; --bad:#c0392b; --btn:#2b6cb0; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+  .screen { display:none; min-height:100%; padding:16px; flex-direction:column; gap:16px; }
+  .screen.active { display:flex; }
+  h1 { font-size:30px; text-align:center; margin:12px 0; }
+  p { font-size:20px; line-height:1.5; margin:0; }
+  button, .bigbtn { font-size:26px; font-weight:700; padding:26px 16px; border:0; border-radius:18px;
+    background:var(--btn); color:#fff; width:100%; cursor:pointer; text-align:center; text-decoration:none; display:block; }
+  button.secondary { background:#444; font-size:20px; padding:16px; }
+  .status { font-size:22px; font-weight:700; text-align:center; padding:14px; border-radius:14px; background:#333; }
+  .status.ok { background:var(--ok); } .status.warn { background:var(--warn); } .status.bad { background:var(--bad); }
+  video { width:100%; background:#000; border-radius:12px; }
+  /* Viewer stage: clips the zoomed video */
+  #stage { position:relative; overflow:hidden; background:#000; border-radius:12px; height:70vh; touch-action:none; }
+  #viewVideo { width:100%; height:100%; object-fit:contain; border-radius:0; transform-origin:0 0; will-change:transform; }
+  #zoomHint { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:15px; color:#ccc; pointer-events:none; }
+  #exitFs { display:none; position:absolute; top:12px; right:12px; width:auto; padding:10px 18px; font-size:18px; background:rgba(0,0,0,.55); z-index:3; }
+  /* App-level full screen (works inside the Android WebView) */
+  body.fs #stage { position:fixed; inset:0; height:auto; border-radius:0; z-index:20; }
+  body.fs #exitFs { display:block; }
+  .row { display:flex; gap:12px; } .row > * { flex:1; }
+  .code { direction:ltr; text-align:center; font-size:40px; font-weight:800; letter-spacing:4px; background:#222; padding:14px; border-radius:12px; }
+  input { font-size:34px; text-align:center; direction:ltr; padding:16px; border-radius:14px; border:2px solid #555; background:#222; color:#fff; width:100%; letter-spacing:3px; }
+  .linkbox { direction:ltr; font-size:14px; word-break:break-all; background:#222; padding:10px; border-radius:10px; color:var(--muted); }
+  /* Dimmed overlay for the camera phone, saves battery while streaming */
+  #dim { position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center;
+    font-size:22px; color:#555; text-align:center; padding:20px; z-index:10; }
+</style>
+</head>
+<body>
+
+<!-- Home: choose role -->
+<section id="home" class="screen">
+  <h1>המצלמה של שומי</h1>
+  <button id="goCamera">📷 הטלפון הזה הוא המצלמה</button>
+  <button id="goViewer" style="background:#2f855a">👀 אני רוצה לצפות במצלמה</button>
+</section>
+
+<!-- Viewer code entry -->
+<section id="enter" class="screen">
+  <h1>צפייה במצלמה</h1>
+  <p>הקלד את קוד הצפייה שמופיע בטלפון המצלמה:</p>
+  <input id="codeInput" inputmode="numeric" maxlength="14" placeholder="0000 0000 00">
+  <div id="codeErr" class="status bad" style="display:none">הקוד צריך להיות 10 ספרות</div>
+  <button id="codeGo" style="background:#2f855a">התחל צפייה</button>
+  <button id="codeBack" class="secondary">חזרה</button>
+</section>
+
+<!-- Camera mode -->
+<section id="camera" class="screen">
+  <div id="camStatus" class="status">מפעיל מצלמה…</div>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <p>קוד הצפייה (מקלידים אותו פעם אחת בטלפון הצופה):</p>
+  <div id="viewerLink" class="code"></div>
+  <button id="shareLink" style="background:#25a244">שליחת הקוד בוואטסאפ</button>
+  <div class="row">
+    <button id="flipCam" class="secondary">החלפת מצלמה</button>
+    <button id="dimBtn" class="secondary">החשכת מסך</button>
+  </div>
+  <p style="font-size:16px;color:var(--muted)">יש להשאיר את האפליקציה פתוחה ואת הטלפון מחובר למטען.</p>
+  <button id="stopCam" style="background:var(--bad)">⏹ עצירת שידור וחזרה לתפריט</button>
+</section>
+
+<!-- Viewer mode -->
+<section id="viewer" class="screen">
+  <div id="viewStatus" class="status">מתחבר למצלמה…</div>
+  <div id="stage">
+    <video id="viewVideo" autoplay playsinline muted></video>
+    <div id="zoomHint">להגדלה: הרחקת שתי אצבעות · הקשה כפולה לחזרה</div>
+    <button id="exitFs">✕ יציאה ממסך מלא</button>
+  </div>
+  <button id="soundBtn">🔊 הפעלת קול</button>
+  <button id="fullBtn" class="secondary">מסך מלא</button>
+  <button id="changeCode" class="secondary">חזרה לתפריט / החלפת קוד</button>
+</section>
+
+<div id="dim"><span id="dimText">המסך כבוי והמצלמה ממשיכה לשדר.<br>נגיעה במסך תדליק אותו.</span></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+/* ---------- Shared settings ---------- */
+const PREFIX = 'shumicam-';                 // namespace for peer IDs on the free PeerJS cloud server
+const ICE = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:global.stun.twilio.com:3478' },
+  // Free public TURN relay, used only when a direct connection is impossible (e.g. some mobile networks)
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+]};
+const $ = id => document.getElementById(id);
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+function setStatus(el, text, cls) { el.textContent = text; el.className = 'status ' + (cls || ''); }
+
+// Safe localStorage wrappers (storage can be blocked)
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+// Random secret code that pairs the camera with its viewers
+function newCode() {
+  const a = new Uint32Array(10); crypto.getRandomValues(a);
+  return Array.from(a, n => String(n % 10)).join('');
+}
+function pretty(c) { return c.slice(0,4) + ' ' + c.slice(4,8) + ' ' + c.slice(8); }
+// Bridge to the Android app (absent when opened in a normal browser)
+const A = window.Android || { setMode(){}, setDim(){}, setFullscreen(){}, share(t){ location.href = 'https://wa.me/?text=' + encodeURIComponent(t); } };
+
+// Keep the screen on while the page is visible
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+/* ---------- Video quality ---------- */
+const MAX_BITRATE = 6000000; // 6 Mbps, enough for sharp Full HD
+
+// Add a bandwidth line to the video section of the SDP offer
+function highBitrateSdp(sdp) {
+  return sdp.replace(/(m=video[^\r\n]*\r?\n(?:[^m][^\r\n]*\r?\n)*?c=[^\r\n]*\r?\n)/, '$1b=AS:' + (MAX_BITRATE / 1000) + '\r\n');
+}
+
+// Once connected, set the encoder to full resolution and a high bitrate
+function boostQuality(call) {
+  let tries = 0;
+  const t = setInterval(async () => {
+    const pc = call.peerConnection;
+    if (++tries > 30) { clearInterval(t); return; }
+    if (!pc || pc.connectionState !== 'connected') return;
+    clearInterval(t);
+    for (const sender of pc.getSenders()) {
+      if (!sender.track || sender.track.kind !== 'video') continue;
+      try {
+        const p = sender.getParameters();
+        if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = MAX_BITRATE;
+        p.encodings[0].maxFramerate = 30;
+        p.encodings[0].scaleResolutionDownBy = 1;
+        p.degradationPreference = 'maintain-resolution';
+        await sender.setParameters(p);
+      } catch (e) {}
+    }
+  }, 1000);
+}
+
+/* ---------- Camera mode ---------- */
+let camStream = null, camPeer = null, facing = load('facing') || 'environment';
+const activeCalls = new Set();
+
+
+async function startCameraStream() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+    audio: true
+  });
+  // Tell the encoder to favour sharp detail over smooth motion
+  camStream.getVideoTracks().forEach(t => { try { t.contentHint = 'detail'; } catch (e) {} });
+  $('camVideo').srcObject = camStream;
+  // Push the new tracks into calls that are already open (after flipping the camera)
+  activeCalls.forEach(call => {
+    const pc = call.peerConnection; if (!pc) return;
+    pc.getSenders().forEach(s => {
+      const t = camStream.getTracks().find(x => s.track && x.kind === s.track.kind);
+      if (t) s.replaceTrack(t);
+    });
+  });
+}
+
+function updateCamStatus() {
+  const n = activeCalls.size;
+  if (!camPeer || camPeer.disconnected) setStatus($('camStatus'), 'מתחבר לאינטרנט…', 'warn');
+  else if (n === 0) setStatus($('camStatus'), '✅ המצלמה פועלת וממתינה לצופים', 'ok');
+  else setStatus($('camStatus'), '✅ המצלמה פועלת · צופים עכשיו: ' + n, 'ok');
+}
+
+function startCameraPeer(code) {
+  if (camPeer) { try { camPeer.destroy(); } catch (e) {} }
+  camPeer = new Peer(PREFIX + code, { config: ICE, debug: 0 });
+  camPeer.on('open', updateCamStatus);
+  // A viewer opens a data connection to ask for video; we call it back with the camera stream
+  camPeer.on('connection', conn => {
+    conn.on('open', () => {
+      const call = camPeer.call(conn.peer, camStream, { sdpTransform: highBitrateSdp });
+      if (call) boostQuality(call);
+      if (!call) return;
+      activeCalls.add(call); updateCamStatus();
+      const drop = () => { activeCalls.delete(call); updateCamStatus(); };
+      call.on('close', drop); call.on('error', drop);
+      conn.on('close', () => { try { call.close(); } catch (e) {} drop(); });
+    });
+  });
+  camPeer.on('disconnected', () => { updateCamStatus(); setTimeout(() => { if (camPeer && camPeer.disconnected && !camPeer.destroyed) camPeer.reconnect(); }, 3000); });
+  camPeer.on('error', err => {
+    // After a reload the old ID can stay reserved for a short while; retry until it is free
+    if (err.type === 'unavailable-id' || err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
+      setStatus($('camStatus'), 'מתחבר מחדש…', 'warn');
+      setTimeout(() => startCameraPeer(code), 5000);
+    }
+  });
+}
+
+async function runCamera() {
+  show('camera');
+  let code = load('camCode');
+  if (!code) { code = newCode(); save('camCode', code); }
+  save('role', 'camera'); A.setMode('camera');
+  $('viewerLink').textContent = pretty(code);
+  try {
+    await startCameraStream();
+  } catch (e) {
+    setStatus($('camStatus'), 'אין גישה למצלמה. יש לאשר גישה למצלמה ולרענן את הדף.', 'bad');
+    return;
+  }
+  keepAwake();
+  startCameraPeer(code);
+  $('shareLink').onclick = () => A.share('קוד הצפייה במצלמה של שומי: ' + pretty(code));
+  $('flipCam').onclick = async () => {
+    facing = facing === 'environment' ? 'user' : 'environment'; save('facing', facing);
+    try { await startCameraStream(); } catch (e) {}
+  };
+  let dimTimer = null;
+  const dimOn = () => {
+    $('dim').style.display = 'flex'; $('dimText').style.visibility = 'visible';
+    $('camVideo').srcObject = null; // stop drawing the preview, the stream keeps going
+    A.setDim(true);
+    // Hide the hint after a few seconds so the screen is fully black
+    clearTimeout(dimTimer); dimTimer = setTimeout(() => { $('dimText').style.visibility = 'hidden'; }, 5000);
+  };
+  const dimOff = () => {
+    clearTimeout(dimTimer); $('dim').style.display = 'none';
+    $('camVideo').srcObject = camStream; A.setDim(false);
+  };
+  $('dimBtn').onclick = dimOn;
+  // Stop broadcasting and return to the role menu (two taps, so it is not pressed by accident)
+  let stopArmed = null;
+  $('stopCam').onclick = () => {
+    if (!stopArmed) {
+      $('stopCam').textContent = 'ללחוץ שוב לאישור העצירה';
+      stopArmed = setTimeout(() => { stopArmed = null; $('stopCam').textContent = '⏹ עצירת שידור וחזרה לתפריט'; }, 4000);
+      return;
+    }
+    clearTimeout(stopArmed);
+    try { camPeer && camPeer.destroy(); } catch (e) {}
+    if (camStream) camStream.getTracks().forEach(t => t.stop());
+    save('role', ''); A.setMode('home');
+    location.reload();
+  };
+  $('dim').onclick = dimOff;
+  // Darken the screen automatically after 2 minutes without touching it
+  let idle = null;
+  const armIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if ($('dim').style.display !== 'flex') dimOn(); }, 120000); };
+  ['touchstart', 'click'].forEach(ev => document.addEventListener(ev, armIdle, { passive: true }));
+  armIdle();
+  // Watchdog: if the browser silently drops the server connection, rebuild it
+  setInterval(() => { if (camPeer && camPeer.destroyed) startCameraPeer(code); }, 15000);
+}
+
+/* ---------- Viewer mode ---------- */
+let viewPeer = null, viewConn = null, gotVideo = false, lastFrameAt = 0;
+
+function runViewer(code) {
+  show('viewer');
+  save('viewCode', code); save('role', 'viewer'); A.setMode('viewer');
+  keepAwake();
+  const video = $('viewVideo');
+
+  function connectToCamera() {
+    if (!viewPeer || viewPeer.destroyed || !viewPeer.open) return;
+    if (viewConn) { try { viewConn.close(); } catch (e) {} }
+    setStatus($('viewStatus'), 'מתחבר למצלמה…', 'warn');
+    viewConn = viewPeer.connect(PREFIX + code, { reliable: true });
+  }
+
+  function startViewerPeer() {
+    if (viewPeer) { try { viewPeer.destroy(); } catch (e) {} }
+    viewPeer = new Peer(undefined, { config: ICE, debug: 0 });
+    viewPeer.on('open', connectToCamera);
+    viewPeer.on('call', call => {
+      call.answer(undefined, { sdpTransform: highBitrateSdp }); // receive only; allow a high bitrate towards us
+      call.on('stream', stream => {
+        video.srcObject = stream; video.play().catch(() => {});
+        gotVideo = true; lastFrameAt = Date.now();
+        setStatus($('viewStatus'), '🔴 שידור חי', 'ok');
+      });
+      call.on('close', () => { gotVideo = false; });
+    });
+    viewPeer.on('error', err => {
+      if (err.type === 'peer-unavailable') setStatus($('viewStatus'), 'המצלמה כבויה כרגע. מנסה שוב…', 'bad');
+      else setStatus($('viewStatus'), 'בעיית חיבור. מנסה שוב…', 'bad');
+      gotVideo = false;
+    });
+    viewPeer.on('disconnected', () => { if (!viewPeer.destroyed) viewPeer.reconnect(); });
+  }
+
+  // Track that video frames keep arriving
+  video.addEventListener('timeupdate', () => { lastFrameAt = Date.now(); });
+
+  startViewerPeer();
+  // Watchdog: reconnect every few seconds while there is no live picture
+  setInterval(() => {
+    const stale = Date.now() - lastFrameAt > 10000;
+    if (!gotVideo || stale) {
+      gotVideo = false;
+      if (!viewPeer || viewPeer.destroyed) startViewerPeer();
+      else if (viewPeer.open) connectToCamera();
+    }
+  }, 8000);
+
+  $('soundBtn').onclick = () => {
+    video.muted = !video.muted; video.play().catch(() => {});
+    $('soundBtn').textContent = video.muted ? '🔊 הפעלת קול' : '🔇 השתקה';
+  };
+  // Full screen: stretch the stage over the whole screen and hide the system bars
+  window.enterFs = () => { document.body.classList.add('fs'); A.setFullscreen(true); A.setMode('viewer-fs'); };
+  window.exitFs = () => { document.body.classList.remove('fs'); A.setFullscreen(false); A.setMode('viewer'); };
+  $('fullBtn').onclick = window.enterFs;
+  $('exitFs').onclick = window.exitFs;
+
+  /* ---- Pinch to zoom and drag to pan ---- */
+  const stage = $('stage');
+  let scale = 1, tx = 0, ty = 0;
+  let pinch = null, pan = null, lastTap = 0;
+  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const mid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  function clamp() {
+    // Keep the zoomed picture covering the stage
+    const w = stage.clientWidth, h = stage.clientHeight;
+    scale = Math.min(Math.max(scale, 1), 6);
+    tx = Math.min(0, Math.max(w - w * scale, tx));
+    ty = Math.min(0, Math.max(h - h * scale, ty));
+  }
+  function apply() { clamp(); video.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+  function local(p) { const r = stage.getBoundingClientRect(); return { x: p.x - r.left, y: p.y - r.top }; }
+  stage.addEventListener('touchstart', e => {
+    $('zoomHint').style.display = 'none';
+    if (e.touches.length === 2) {
+      const m = local(mid(e.touches[0], e.touches[1]));
+      pinch = { d: dist(e.touches[0], e.touches[1]), scale, tx, ty, m };
+      pan = null;
+    } else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { scale = 1; tx = 0; ty = 0; apply(); lastTap = 0; return; } // double tap resets
+      lastTap = now;
+      pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx, ty };
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (pinch && e.touches.length === 2) {
+      const ns = pinch.scale * dist(e.touches[0], e.touches[1]) / pinch.d;
+      const m = local(mid(e.touches[0], e.touches[1]));
+      // Zoom around the point between the fingers, and follow the fingers as they move
+      const px = (pinch.m.x - pinch.tx) / pinch.scale, py = (pinch.m.y - pinch.ty) / pinch.scale;
+      scale = ns; tx = m.x - px * ns; ty = m.y - py * ns;
+      apply();
+    } else if (pan && e.touches.length === 1 && scale > 1) {
+      tx = pan.tx + e.touches[0].clientX - pan.x; ty = pan.ty + e.touches[0].clientY - pan.y;
+      apply();
+    }
+  }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (e.touches.length < 2) pinch = null;
+    if (e.touches.length === 1) pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx, ty };
+    if (e.touches.length === 0) pan = null;
+  }, { passive: true });
+  window.addEventListener('resize', apply);
+  $('changeCode').onclick = () => { save('role', ''); save('viewCode', ''); location.reload(); };
+}
+
+/* ---------- Start-up routing ---------- */
+(function init() {
+  // Remember the last role so the camera phone restarts by itself after a reload
+  const role = load('role');
+  if (role === 'camera') { runCamera(); return; }
+  if (role === 'viewer' && load('viewCode')) { runViewer(load('viewCode')); return; }
+  show('home');
+  $('goCamera').onclick = runCamera;
+  A.setMode('home');
+  $('goViewer').onclick = () => {
+    const c = load('viewCode');
+    if (c) { runViewer(c); return; }
+    show('enter');
+  };
+  $('codeBack').onclick = () => show('home');
+  $('codeGo').onclick = () => {
+    const c = $('codeInput').value.replace(/\D/g, '');
+    if (c.length !== 10) { $('codeErr').style.display = 'block'; return; }
+    runViewer(c);
+  };
+})();
+</script>
+</body>
+</html>

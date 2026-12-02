@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version for themed icons (Android 13+): camera body with a cut-out lens ring -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.4" android:scaleY="0.4" android:translateX="15.6" android:translateY="15.2">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M80,54H112A4,4 0,0 1,116 58V66H142A10,10 0,0 1,152 76V130A10,10 0,0 1,142 140H50A10,10 0,0 1,40 130V76A10,10 0,0 1,50 66H76V58A4,4 0,0 1,80 54Z M96,79A24,24 0,1 0,96 127A24,24 0,1 0,96 79Z"/>
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M96,90A13,13 0,1 1,96 116A13,13 0,1 1,96 90Z"/>
+    </group>
+</vector>
