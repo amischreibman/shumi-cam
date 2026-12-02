@@ -46,23 +46,23 @@
 <h2>איך החיבור עובד</h2>
 <ul>
   <li><strong>וידאו וקול:</strong> נשלחים בטכנולוגיית WebRTC ישירות בין הטלפון המצלמה לטלפון הצופה, בהצפנה מקצה לקצה (DTLS-SRTP). רק שני הטלפונים מחזיקים במפתחות ההצפנה.</li>
-  <li><strong>שרת התיווך (PeerJS):</strong> כדי ששני הטלפונים ימצאו זה את זה, האפליקציה משתמשת בשרת ציבורי חינמי של צד שלישי, PeerJS Cloud (<code>0.peerjs.com</code>). דרכו עוברים קוד הצפייה (כמזהה חיבור), מזהה חיבור אקראי של הצופה, נתוני הקמת החיבור הטכניים, וכתובת ה-IP של כל טלפון. השרת לא מקבל את הווידאו או הקול.</li>
+  <li><strong>שרת התיווך (PeerJS):</strong> כדי ששני הטלפונים ימצאו זה את זה, האפליקציה משתמשת בשרת ציבורי חינמי של צד שלישי, PeerJS Cloud (<code>0.peerjs.com</code>). דרכו עוברים מזהה חיבור אקראי של המצלמה ושל הצופה, קוד החיבור החד-פעמי בזמן הוספת טלפון צופה, נתוני הקמת החיבור הטכניים, וכתובת ה-IP של כל טלפון. השרת לא מקבל את הווידאו או הקול.</li>
   <li><strong>שרתי STUN:</strong> האפליקציה פונה לשרתי STUN של Google (<code>stun.l.google.com</code>) ושל Twilio (<code>global.stun.twilio.com</code>) כדי לגלות את כתובת הרשת הציבורית של הטלפון. השרתים האלה רואים את כתובת ה-IP בלבד.</li>
   <li><strong>שרת ממסר (TURN):</strong> כשאין אפשרות לחיבור ישיר (למשל בחלק מרשתות הסלולר), התעבורה עוברת דרך שרת ממסר ציבורי חינמי, <code>openrelay.metered.ca</code>. גם במקרה הזה הווידאו והקול נשארים מוצפנים והשרת לא יכול לפענח אותם.</li>
 </ul>
 <p>לשירותי צד שלישי אלה יש מדיניות פרטיות משלהם, ואין לנו שליטה על יומני הרישום (לוגים) שהם עשויים לשמור, כמו כתובות IP.</p>
 
 <h2>מה נשמר בטלפון</h2>
-<p>האפליקציה שומרת בזיכרון המקומי של הטלפון בלבד את קוד הצפייה, את התפקיד שנבחר (מצלמה או צופה) ואת המצלמה שנבחרה (קדמית או אחורית), כדי שלא יהיה צורך להגדיר מחדש בכל פתיחה. המידע הזה לא נשלח אלינו ונמחק כשמוחקים את האפליקציה או את נתוניה. גיבוי אוטומטי לענן כבוי.</p>
+<p>האפליקציה שומרת בזיכרון המקומי של הטלפון בלבד את התפקיד שנבחר (מצלמה או צופה), השפה שנבחרה, המצלמה שנבחרה (קדמית או אחורית), אישור הודעת החוקיות, מפתחות החיבור בין הטלפונים, רשימת הטלפונים המורשים (שם דגם הטלפון ומועד החיבור האחרון) ויומן אבטחה קצר. המידע הזה לא נשלח אלינו ונמחק כשמוחקים את האפליקציה או את נתוניה. גיבוי אוטומטי לענן כבוי.</p>
 
 <h2>שיתוף הקוד</h2>
-<p>כפתור "שליחת הקוד בוואטסאפ" פותח את תפריט השיתוף של אנדרואיד. הקוד נשלח רק למי שהמשתמש בוחר, דרך האפליקציה שהוא בוחר.</p>
+<p>כפתור "שליחת הקוד" פותח את תפריט השיתוף של אנדרואיד. הקוד נשלח רק למי שהמשתמש בוחר, דרך האפליקציה שהוא בוחר.</p>
 
 <h2>אבטחה</h2>
-<p>הגישה לשידור מבוססת על קוד צפייה אקראי בן 10 ספרות. כל מי שמחזיק בקוד יכול לצפות במצלמה, לכן יש לשתף אותו רק עם אנשים שסומכים עליהם. בטלפון המצלמה מוצג תמיד מספר הצופים המחוברים.</p>
+<p>טלפון צופה מתחבר למצלמה בעזרת קוד אקראי חד-פעמי בן 10 ספרות, שתקף ל-10 דקות ולטלפון אחד בלבד. בחיבור הראשון הטלפון מקבל מפתח אישי, ומאותו רגע הוא מזדהה מול המצלמה בעזרת המפתח בלי לשלוח אותו. אפשר לאשר עד שני טלפונים צופים, להסיר כל אחד מהם בנפרד, ולנתק את כולם בלחיצה אחת. טלפון המצלמה מציג את הטלפונים המורשים ואת מספר הצופים המחוברים, שומר יומן אבטחה ומתריע על ניסיונות חיבור שנדחו. כשהמסך מוחשך נשאר סימון גלוי שהמצלמה משדרת.</p>
 
 <h2>שימוש הוגן</h2>
-<p>האפליקציה מיועדת לצפייה במקום שלך (בית, חדר ילדים, חיות מחמד). אסור להשתמש בה כדי לצלם אנשים בלי ידיעתם או בניגוד לחוק.</p>
+<p>האפליקציה מיועדת לצפייה במקום שלך (בית, חדר ילדים, חיות מחמד). אסור להשתמש בה כדי לצלם אנשים בלי ידיעתם או בניגוד לחוק. במדינות מסוימות חל איסור לצלם או להקליט אדם ללא ידיעתו, והאחריות לפעול לפי החוק במדינה שבה נמצא המשתמש חלה עליו בלבד. האפליקציה מציגה הודעה על כך לפני השימוש הראשון.</p>
 
 <h2>ילדים</h2>
 <p>האפליקציה אינה מיועדת לילדים ואינה אוספת ביודעין מידע מילדים.</p>
@@ -94,23 +94,23 @@
 <h2>How the connection works</h2>
 <ul>
   <li><strong>Video and audio:</strong> sent with WebRTC directly between the camera phone and the viewing phone, end-to-end encrypted (DTLS-SRTP). Only the two phones hold the encryption keys.</li>
-  <li><strong>Signaling server (PeerJS):</strong> so that the two phones can find each other, the app uses a free public third-party server, PeerJS Cloud (<code>0.peerjs.com</code>). It receives the viewing code (as a connection ID), a random connection ID for the viewer, technical connection-setup data, and each phone's IP address. It never receives the video or audio.</li>
+  <li><strong>Signaling server (PeerJS):</strong> so that the two phones can find each other, the app uses a free public third-party server, PeerJS Cloud (<code>0.peerjs.com</code>). It receives a random connection ID for the camera and for the viewer, the one-time pairing code while a viewing phone is being added, technical connection-setup data, and each phone's IP address. It never receives the video or audio.</li>
   <li><strong>STUN servers:</strong> the app contacts STUN servers run by Google (<code>stun.l.google.com</code>) and Twilio (<code>global.stun.twilio.com</code>) to discover the phone's public network address. These servers see only the IP address.</li>
   <li><strong>Relay server (TURN):</strong> when a direct connection is not possible (for example on some mobile networks), traffic goes through a free public relay, <code>openrelay.metered.ca</code>. The video and audio remain encrypted and the relay cannot decrypt them.</li>
 </ul>
 <p>These third-party services have their own privacy policies, and we have no control over any logs they may keep, such as IP addresses.</p>
 
 <h2>What is stored on the phone</h2>
-<p>The app stores only on the phone itself the viewing code, the chosen role (camera or viewer) and the chosen camera (front or back), so they do not need to be set again each time. This is never sent to us and is deleted when the app or its data is removed. Automatic cloud backup is disabled.</p>
+<p>The app stores only on the phone itself the chosen role (camera or viewer), the chosen language, the chosen camera (front or back), the acceptance of the legal notice, the connection keys between the phones, the list of allowed phones (phone model name and last connection time) and a short security log. This is never sent to us and is deleted when the app or its data is removed. Automatic cloud backup is disabled.</p>
 
 <h2>Sharing the code</h2>
-<p>The "send the code on WhatsApp" button opens the Android share menu. The code is sent only to the people the user chooses, through the app the user chooses.</p>
+<p>The "Send the code" button opens the Android share menu. The code is sent only to the people the user chooses, through the app the user chooses.</p>
 
 <h2>Security</h2>
-<p>Access to a stream relies on a random 10-digit viewing code. Anyone who has the code can watch the camera, so share it only with people you trust. The camera phone always shows how many viewers are connected.</p>
+<p>A viewing phone is connected to the camera with a random one-time 10-digit code that is valid for 10 minutes and for one phone only. On the first connection the phone receives a personal key, and from then on it proves its identity to the camera with that key without sending it. Up to two viewing phones can be allowed, each can be removed separately, and all can be disconnected with one tap. The camera phone shows the allowed phones and the number of connected viewers, keeps a security log and warns about rejected connection attempts. When the screen is dimmed, a visible marker shows that the camera is streaming.</p>
 
 <h2>Acceptable use</h2>
-<p>The app is meant for watching your own space (home, nursery, pets). Do not use it to film people without their knowledge or in breach of the law.</p>
+<p>The app is meant for watching your own space (home, nursery, pets). Do not use it to film people without their knowledge or in breach of the law. In some countries it is against the law to film or record a person without their knowledge, and the user alone is responsible for obeying the law of the country they are in. The app shows a notice about this before first use.</p>
 
 <h2>Children</h2>
 <p>The app is not directed at children and does not knowingly collect data from children.</p>
