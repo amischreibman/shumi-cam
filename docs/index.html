@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המצלמה של שומי - מדיניות פרטיות | Shumi Camera - Privacy Policy</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.65; color: #1a1a1a; background: #fff; }
+  h1 { font-size: 1.6em; margin-bottom: 0.2em; }
+  h2 { font-size: 1.2em; margin-top: 1.6em; }
+  .meta { color: #666; font-size: 0.95em; }
+  .lang-switch { margin: 12px 0 28px; }
+  .lang-switch a { margin-inline-end: 16px; }
+  section[lang="en"] { direction: ltr; text-align: left; border-top: 1px solid #ddd; margin-top: 48px; padding-top: 24px; }
+  code { background: #f2f2f2; padding: 1px 5px; border-radius: 4px; direction: ltr; unicode-bidi: embed; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121212; color: #e8e8e8; }
+    .meta { color: #aaa; }
+    code { background: #2a2a2a; }
+    section[lang="en"] { border-top-color: #333; }
+    a { color: #8ab4f8; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lang-switch"><a href="#he">עברית</a><a href="#en">English</a></div>
+
+<!-- Hebrew version -->
+<section id="he" lang="he">
+<h1>המצלמה של שומי - מדיניות פרטיות</h1>
+<p class="meta">בתוקף מ-2 בדצמבר 2026 · אפליקציה: <code>il.shumi.camera</code></p>
+
+<p>"המצלמה של שומי" הופכת טלפון ישן למצלמה חיה שאפשר לצפות בה מטלפון אחר באמצעות קוד צפייה. המסמך מסביר אילו נתונים עוברים דרך האפליקציה ומה קורה איתם.</p>
+
+<h2>בקצרה</h2>
+<ul>
+  <li>אין חשבונות משתמש, אין הרשמה, אין פרסומות ואין כלי ניתוח או מעקב.</li>
+  <li>הווידאו והקול עוברים ישירות בין הטלפונים, מוצפנים, ואינם נשמרים בשום מקום.</li>
+  <li>אנחנו (מפתח האפליקציה) לא אוספים, לא שומרים, לא מוכרים ולא משתפים מידע אישי.</li>
+</ul>
+
+<h2>מצלמה ומיקרופון</h2>
+<p>האפליקציה מבקשת הרשאה למצלמה ולמיקרופון רק בטלפון שמשמש כמצלמה, ורק כדי לשדר את התמונה והקול לטלפונים הצופים. אין הקלטה: התמונה והקול לא נשמרים בטלפון, לא בשרת ולא אצל הצופה (אלא אם הצופה עצמו מצלם את המסך שלו).</p>
+
+<h2>איך החיבור עובד</h2>
+<ul>
+  <li><strong>וידאו וקול:</strong> נשלחים בטכנולוגיית WebRTC ישירות בין הטלפון המצלמה לטלפון הצופה, בהצפנה מקצה לקצה (DTLS-SRTP). רק שני הטלפונים מחזיקים במפתחות ההצפנה.</li>
+  <li><strong>שרת התיווך (PeerJS):</strong> כדי ששני הטלפונים ימצאו זה את זה, האפליקציה משתמשת בשרת ציבורי חינמי של צד שלישי, PeerJS Cloud (<code>0.peerjs.com</code>). דרכו עוברים קוד הצפייה (כמזהה חיבור), מזהה חיבור אקראי של הצופה, נתוני הקמת החיבור הטכניים, וכתובת ה-IP של כל טלפון. השרת לא מקבל את הווידאו או הקול.</li>
+  <li><strong>שרתי STUN:</strong> האפליקציה פונה לשרתי STUN של Google (<code>stun.l.google.com</code>) ושל Twilio (<code>global.stun.twilio.com</code>) כדי לגלות את כתובת הרשת הציבורית של הטלפון. השרתים האלה רואים את כתובת ה-IP בלבד.</li>
+  <li><strong>שרת ממסר (TURN):</strong> כשאין אפשרות לחיבור ישיר (למשל בחלק מרשתות הסלולר), התעבורה עוברת דרך שרת ממסר ציבורי חינמי, <code>openrelay.metered.ca</code>. גם במקרה הזה הווידאו והקול נשארים מוצפנים והשרת לא יכול לפענח אותם.</li>
+</ul>
+<p>לשירותי צד שלישי אלה יש מדיניות פרטיות משלהם, ואין לנו שליטה על יומני הרישום (לוגים) שהם עשויים לשמור, כמו כתובות IP.</p>
+
+<h2>מה נשמר בטלפון</h2>
+<p>האפליקציה שומרת בזיכרון המקומי של הטלפון בלבד את קוד הצפייה, את התפקיד שנבחר (מצלמה או צופה) ואת המצלמה שנבחרה (קדמית או אחורית), כדי שלא יהיה צורך להגדיר מחדש בכל פתיחה. המידע הזה לא נשלח אלינו ונמחק כשמוחקים את האפליקציה או את נתוניה. גיבוי אוטומטי לענן כבוי.</p>
+
+<h2>שיתוף הקוד</h2>
+<p>כפתור "שליחת הקוד בוואטסאפ" פותח את תפריט השיתוף של אנדרואיד. הקוד נשלח רק למי שהמשתמש בוחר, דרך האפליקציה שהוא בוחר.</p>
+
+<h2>אבטחה</h2>
+<p>הגישה לשידור מבוססת על קוד צפייה אקראי בן 10 ספרות. כל מי שמחזיק בקוד יכול לצפות במצלמה, לכן יש לשתף אותו רק עם אנשים שסומכים עליהם. בטלפון המצלמה מוצג תמיד מספר הצופים המחוברים.</p>
+
+<h2>שימוש הוגן</h2>
+<p>האפליקציה מיועדת לצפייה במקום שלך (בית, חדר ילדים, חיות מחמד). אסור להשתמש בה כדי לצלם אנשים בלי ידיעתם או בניגוד לחוק.</p>
+
+<h2>ילדים</h2>
+<p>האפליקציה אינה מיועדת לילדים ואינה אוספת ביודעין מידע מילדים.</p>
+
+<h2>שינויים</h2>
+<p>אם המדיניות תשתנה, הגרסה המעודכנת תפורסם בעמוד הזה עם תאריך תוקף חדש.</p>
+
+<h2>יצירת קשר</h2>
+<p>לשאלות על המדיניות: <a href="https://github.com/amischreibman/shumi-cam/issues">פתיחת פנייה ב-GitHub</a>.</p>
+</section>
+
+<!-- English version -->
+<section id="en" lang="en">
+<h1>Shumi Camera - Privacy Policy</h1>
+<p class="meta">Effective December 2, 2026 · App: <code>il.shumi.camera</code></p>
+
+<p>Shumi Camera turns a spare phone into a live camera that can be watched from another phone using a viewing code. This policy explains what data passes through the app and what happens to it.</p>
+
+<h2>Summary</h2>
+<ul>
+  <li>No user accounts, no sign-up, no ads, no analytics or tracking.</li>
+  <li>Video and audio travel directly between the phones, encrypted, and are never stored.</li>
+  <li>We (the app developer) do not collect, store, sell or share personal data.</li>
+</ul>
+
+<h2>Camera and microphone</h2>
+<p>The app asks for camera and microphone permission only on the phone used as the camera, and only to stream the picture and sound to the viewing phones. Nothing is recorded: video and audio are not saved on the phone, on any server, or on the viewer's phone (unless the viewer records their own screen).</p>
+
+<h2>How the connection works</h2>
+<ul>
+  <li><strong>Video and audio:</strong> sent with WebRTC directly between the camera phone and the viewing phone, end-to-end encrypted (DTLS-SRTP). Only the two phones hold the encryption keys.</li>
+  <li><strong>Signaling server (PeerJS):</strong> so that the two phones can find each other, the app uses a free public third-party server, PeerJS Cloud (<code>0.peerjs.com</code>). It receives the viewing code (as a connection ID), a random connection ID for the viewer, technical connection-setup data, and each phone's IP address. It never receives the video or audio.</li>
+  <li><strong>STUN servers:</strong> the app contacts STUN servers run by Google (<code>stun.l.google.com</code>) and Twilio (<code>global.stun.twilio.com</code>) to discover the phone's public network address. These servers see only the IP address.</li>
+  <li><strong>Relay server (TURN):</strong> when a direct connection is not possible (for example on some mobile networks), traffic goes through a free public relay, <code>openrelay.metered.ca</code>. The video and audio remain encrypted and the relay cannot decrypt them.</li>
+</ul>
+<p>These third-party services have their own privacy policies, and we have no control over any logs they may keep, such as IP addresses.</p>
+
+<h2>What is stored on the phone</h2>
+<p>The app stores only on the phone itself the viewing code, the chosen role (camera or viewer) and the chosen camera (front or back), so they do not need to be set again each time. This is never sent to us and is deleted when the app or its data is removed. Automatic cloud backup is disabled.</p>
+
+<h2>Sharing the code</h2>
+<p>The "send the code on WhatsApp" button opens the Android share menu. The code is sent only to the people the user chooses, through the app the user chooses.</p>
+
+<h2>Security</h2>
+<p>Access to a stream relies on a random 10-digit viewing code. Anyone who has the code can watch the camera, so share it only with people you trust. The camera phone always shows how many viewers are connected.</p>
+
+<h2>Acceptable use</h2>
+<p>The app is meant for watching your own space (home, nursery, pets). Do not use it to film people without their knowledge or in breach of the law.</p>
+
+<h2>Children</h2>
+<p>The app is not directed at children and does not knowingly collect data from children.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the updated version will be posted on this page with a new effective date.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy: <a href="https://github.com/amischreibman/shumi-cam/issues">open an issue on GitHub</a>.</p>
+</section>
+
+</body>
+</html>
